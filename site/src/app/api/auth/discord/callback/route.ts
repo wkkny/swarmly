@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
-  const destination = url.hostname === "t3code-leaderboard.vercel.app" ? "https://swarmly-app.vercel.app" : url.origin;
+  const destination = process.env.VERCEL_ENV === "production" ? "https://swarmly-app.vercel.app" : url.origin;
   const jar = await cookies();
   const link = unsign(jar.get("lb_link")?.value);
   const [code, nonce] = link?.split(":") ?? [];
