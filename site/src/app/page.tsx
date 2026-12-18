@@ -6,7 +6,7 @@ export default function Page({ searchParams }: PageProps<"/">) {
   return (
     <main>
       <header className="head">
-        <img src="/swarmly-stable.png" alt="" />
+        <img src="/bee.png" alt="" />
         <div>
           <h1>Swarmly token leaderboard</h1>
           <p>Tokens used through T3 Code, from Claude and Codex.</p>

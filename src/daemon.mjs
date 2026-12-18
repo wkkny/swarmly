@@ -562,6 +562,9 @@ function startServer() {
       if (req.method === "GET" && (req.url === "/" || req.url === "/index.html")) {
         return send(200, fs.readFileSync(page, "utf8"), "text/html; charset=utf-8");
       }
+      if (req.method === "GET" && req.url === "/bee.png") {
+        return send(200, fs.readFileSync(path.join(HERE, "..", "web", "bee.png")), "image/png");
+      }
       if (req.method === "GET" && req.url === "/api/status") return send(200, status());
       if (req.method === "PUT" && req.url === "/api/settings") {
         if (req.headers["content-type"] !== "application/json") return send(415, { error: "json only" });

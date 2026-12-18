@@ -4,7 +4,7 @@ export default function Linked({ searchParams }: PageProps<"/linked">) {
   return (
     <main className="center">
       <div>
-        <img src="/swarmly-stable.png" alt="" />
+        <img src="/bee.png" alt="" />
         <Suspense fallback={<h1>Linking…</h1>}>
           <Message searchParams={searchParams} />
         </Suspense>

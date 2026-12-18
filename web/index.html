@@ -4,6 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Swarmly · Discord status</title>
+<link rel="icon" type="image/png" href="/bee.png" />
 <style>
   :root {
     --bg: #111214;
@@ -188,7 +189,7 @@
 <body>
 <main>
   <header>
-    <img id="logo" alt="" />
+    <img id="logo" src="/bee.png" alt="" />
     <div>
       <h1>Swarmly</h1>
       <p>What your Discord profile shows while T3 Code is open.</p>
@@ -514,8 +515,6 @@ async function joinLeaderboard() {
 
 function render(fillInputs) {
   if (fillInputs) fillForm(data.settings, data.projects);
-  $("logo").src = "https://t3code-leaderboard.vercel.app/swarmly-stable.png";
-  $("logo").style.visibility = $("logo").src ? "visible" : "hidden";
   renderCard();
   renderStatus();
   renderLeaderboard();
