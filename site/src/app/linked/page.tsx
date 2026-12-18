@@ -25,8 +25,8 @@ async function Message({ searchParams }: { searchParams: PageProps<"/linked">["s
   }
   return (
     <>
-      <h1>You&apos;re on the leaderboard{name ? `, ${name}` : ""}</h1>
-      <p>You can close this tab. Your T3 Code token totals upload in the background every few minutes.</p>
+      <h1>Discord sign-in complete{name ? `, ${name}` : ""}</h1>
+      <p>Return to Swarmly settings on the computer where you started. Your first sync is complete when you see your rankings there.</p>
       <p><a href="/">See the leaderboard</a></p>
     </>
   );

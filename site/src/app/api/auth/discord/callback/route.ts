@@ -6,11 +6,12 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const jar = await cookies();
   const link = unsign(jar.get("lb_link")?.value);
-  jar.delete("lb_link");
   const [code, nonce] = link?.split(":") ?? [];
   const fail = (why: string) => Response.redirect(new URL(`/linked?error=${encodeURIComponent(why)}`, url), 302);
 
   if (!code || url.searchParams.get("state") !== nonce) return fail("The sign-in link expired. Try again from the settings page.");
+  // A stale callback must not invalidate the current attempt.
+  jar.delete("lb_link");
   if (url.searchParams.get("error")) return fail("Discord sign-in was cancelled.");
 
   const tokenRes = await fetch(`${DISCORD_API}/oauth2/token`, {

@@ -477,7 +477,7 @@ function renderLeaderboard() {
         <a class="btn-quiet" href="${esc(lb.url)}" target="_blank" rel="noreferrer" style="text-decoration:none">View leaderboard</a>
         <button class="btn-quiet" type="button" id="lbCopy">Copy sign-in link</button>
       </div>
-      <div class="hint" role="status" id="lbHelp">${lb.linking ? "Waiting for Discord. If the page stays blank, copy a new link and open it in another browser. Starting again replaces the previous attempt." : ""}</div>`;
+      <div class="hint" role="status" id="lbHelp">${lb.error ? esc(lb.error) : lb.linking ? "Waiting for Discord. If the page stays blank, copy the same link and open it in another browser." : ""}</div>`;
     $("lbCopy").addEventListener("click", joinLeaderboard);
     $("lbJoin").addEventListener("click", joinLeaderboard);
     return;
@@ -528,7 +528,7 @@ async function joinLeaderboard(event) {
     if (copy) {
       await navigator.clipboard.writeText(url);
       await load(false);
-      if ($("lbHelp")) $("lbHelp").textContent = "Private link copied. Paste it in another browser within 10 minutes. Don’t share it.";
+      if ($("lbHelp")) $("lbHelp").textContent = "Private link copied. Paste it in another browser before this sign-in expires. Don’t share it.";
     } else if (tab) tab.location.replace(url);
     else location.assign(url);
   } catch {

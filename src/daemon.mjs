@@ -421,6 +421,9 @@ async function syncLeaderboard() {
 }
 
 function startLinking() {
+  // A retry may open another browser while the original tab is still authorizing.
+  if (lb.linking && Date.now() < lb.linking.until) return lb.linking.url;
+  lb.error = null;
   const code = crypto.randomBytes(16).toString("hex");
   lb.linking = { code, url: `${OPTS.leaderboardUrl}/link?code=${code}`, until: Date.now() + 10 * 60_000 };
   (async () => {
@@ -428,8 +431,10 @@ function startLinking() {
       await new Promise((r) => setTimeout(r, 2000));
       try {
         const res = await fetch(`${OPTS.leaderboardUrl}/api/link/poll?code=${code}`, { signal: AbortSignal.timeout(10_000) });
+        if (!res.ok) throw new Error();
         const json = await res.json();
         if (lb.linking?.code !== code || Date.now() >= lb.linking.until) break;
+        lb.error = null;
         if (json.token) {
           writeToken(json.token);
           lb.linking = null;
@@ -438,9 +443,14 @@ function startLinking() {
           runTick();
           return;
         }
-      } catch {}
+      } catch {
+        if (lb.linking?.code === code) lb.error = "Couldn’t reach the leaderboard. Retrying…";
+      }
     }
-    if (lb.linking?.code === code) lb.linking = null;
+    if (lb.linking?.code === code) {
+      lb.linking = null;
+      lb.error = "Sign-in expired. Start again to get a new link.";
+    }
   })();
   return lb.linking.url;
 }
