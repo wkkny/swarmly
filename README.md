@@ -19,7 +19,7 @@ cd swarmly
 node bin/cli.mjs
 ```
 
-The npm release is pending. Once published, any one of these commands will install the same app:
+Or run one of these commands with your preferred package manager:
 
 ```sh
 npx swarmly-discord
@@ -51,7 +51,7 @@ Choose **Show no project** to omit project names. Legacy `{thread}` templates hi
 | `swarmly-discord usage` | Print your T3 Code token totals |
 | `swarmly-discord open` | Open the settings page |
 
-From the checkout, run `node bin/cli.mjs <command>`. To update, run `git pull --ff-only` and then `node bin/cli.mjs`. After publication, prefix with `npx`, `bunx`, `pnpm dlx` or `yarn dlx`. To update, run `npx swarmly-discord@latest`.
+From the checkout, run `node bin/cli.mjs <command>`. To update, run `git pull --ff-only` and then `node bin/cli.mjs`. With a package runner, prefix with `npx`, `bunx`, `pnpm dlx` or `yarn dlx`. To update, run `npx swarmly-discord@latest`.
 
 ## Settings page
 
