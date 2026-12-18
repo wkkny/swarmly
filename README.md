@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/wkkny/swarmly/main/web/bee.png" alt="Swarmly worker bee" width="96" height="96" />
+
 # Swarmly
 
 Swarmly is independent and is not affiliated with T3 Code or Discord.
