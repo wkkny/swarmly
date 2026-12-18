@@ -1,6 +1,6 @@
 {
   "name": "swarmly-discord",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Show what you're coding in T3 Code, VS Code (or Cursor, Windsurf and other forks) or Zed on your Discord profile, and compete on the Swarmly token leaderboard.",
   "type": "module",
   "bin": {
