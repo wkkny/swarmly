@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import test from "node:test";
 
 test("data from older versions is used until setup moves it to ~/.swarmly", { skip: process.platform === "win32" }, t => {
@@ -23,7 +24,7 @@ test("data from older versions is used until setup moves it to ~/.swarmly", { sk
     p.moveLegacyData();
     fs.mkdirSync(p.APP_DIR + "/bin", { recursive: true });
     fs.writeFileSync(p.APP_DIR + "/bin/cli.mjs", "");
-    const { registerCommand } = await import("${path.resolve("src/command.mjs")}");
+    const { registerCommand } = await import("${pathToFileURL(path.resolve("src/command.mjs")).href}");
     registerCommand(() => {}, () => {});
     console.log(JSON.stringify([before, p.DATA_DIR, p.APP_DIR]));
     import fs from "node:fs";

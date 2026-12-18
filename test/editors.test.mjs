@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { parseEtime, projectName, runningFromPs, vscodeWorkspaces, zedWorkspaces } from "../src/editors.mjs";
@@ -101,7 +102,7 @@ test("counts Claude and Codex usage from the VS Code extensions, not other apps"
   fs.writeFileSync(path.join(dir, "sessions", "vs.jsonl"), codex("codex_vscode", "x"));
   fs.writeFileSync(path.join(dir, "sessions", "tui.jsonl"), codex("codex-tui", "y"));
   const out = execFileSync(process.execPath, ["--input-type=module", "-e",
-    `const { scanUsage } = await import(${JSON.stringify(path.resolve("src/usage.mjs"))}); console.log(JSON.stringify(await scanUsage()));`],
+    `const { scanUsage } = await import(${JSON.stringify(pathToFileURL(path.resolve("src/usage.mjs")).href)}); console.log(JSON.stringify(await scanUsage()));`],
     { env: { ...process.env, CLAUDE_CONFIG_DIR: dir, CODEX_HOME: dir }, encoding: "utf8" });
   const rows = JSON.parse(out);
   const by = Object.fromEntries(rows.map((r) => [r.provider, r]));
