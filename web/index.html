@@ -266,7 +266,7 @@
         <div class="toggle"><input type="checkbox" id="showIcon" aria-label="Show icon" /><span></span></div>
       </div>
       <div class="field" id="iconTextField">
-        <label class="title" for="iconText">Text when hovering the icon</label>
+        <label class="title" for="iconText">Icon text shown by Discord (optional)</label>
         <input type="text" id="iconText" maxlength="128" />
         <div class="chips" data-for="iconText"></div>
       </div>
@@ -331,6 +331,8 @@ const VERB = { 0: "Playing", 2: "Listening to", 3: "Watching", 5: "Competing in"
 const VARS = ["{project}", "{channel}", "{version}", "{rank}", "{tokens}", "{tokensToday}"];
 let data = null;
 let dirty = false;
+let savedForm = {};
+let saving = Promise.resolve();
 let saveTimer;
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -385,6 +387,7 @@ function fillForm(s, projects) {
   $("projects").innerHTML = all.length
     ? all.map((p) => `<label><input type="checkbox" value="${esc(p)}" ${s.hiddenProjects.includes(p) ? "checked" : ""}/>${esc(p)}</label>`).join("")
     : `<span class="empty">No projects yet.</span>`;
+  savedForm = readForm();
   syncDisabled();
 }
 
@@ -491,7 +494,7 @@ function renderLeaderboard() {
       <div><b>${esc(lb.me?.user?.name ?? "Joined")}</b><div class="hint" style="margin:0">${esc(lb.error ? `Couldn't sync: ${lb.error}` : when)}</div></div>
     </div>
     <div class="lb-stats">${stat("Today", r.today)}${stat("7 days", r.week)}${stat("All time", r.all)}</div>
-    <div class="hint" style="margin:0 0 14px">Add <b>{rank}</b> or <b>{tokens}</b> (7 days) to a line above to show them on Discord.</div>
+    <div class="hint" style="margin:0 0 14px"><b>{rank}</b> shows your weekly position. <b>{tokens}</b> shows your 7-day token total.</div>
     <div class="actions">
       <a class="btn-quiet" href="${esc(lb.url)}" target="_blank" rel="noreferrer" style="text-decoration:none">View leaderboard</a>
       <button class="btn-quiet" id="lbSync" type="button">Upload now</button>
@@ -570,12 +573,24 @@ function queueSave() {
   saveTimer = setTimeout(save, 350);
 }
 
-async function save(body = readForm()) {
+function save(reset) {
+  clearTimeout(saveTimer);
+  const form = reset ?? readForm();
+  saving = saving.then(() => persist(form, reset !== undefined));
+  return saving;
+}
+
+async function persist(form, reset) {
+  // Other tabs can change settings while this form stays open.
+  const body = reset ? form : Object.fromEntries(Object.entries(form).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(savedForm[key])
+  ));
   $("saved").textContent = "Saving…";
   try {
     const res = await fetch("/api/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error((await res.json()).error);
     data = await res.json();
+    savedForm = form;
     dirty = false;
     render(false);
     $("saved").textContent = "Saved. Discord updates in a few seconds.";

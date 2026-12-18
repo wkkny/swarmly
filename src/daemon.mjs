@@ -43,11 +43,11 @@ const DEFAULTS = {
   name: "Swarmly", // bold name after the verb; any text
   memberList: "name", // what the member list shows after the verb: name · details · state
   details: "Working on {project}",
-  state: "",
+  state: "{rank} on the weekly leaderboard",
   noProject: "last", // "last": show the last project you worked in · "hide": leave project lines out
   hiddenProjects: [], // skipped during project lookup
   showIcon: true,
-  iconText: "T3 Code {channel} · {version}",
+  iconText: "",
   showTimer: true,
   timerFrom: "app", // "app": since T3 Code started · "project": since you switched project
   buttonLabel: "",

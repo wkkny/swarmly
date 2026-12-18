@@ -9,6 +9,7 @@ Show what you're doing in T3 Code on your Discord profile, and compete on the
 
 > **Playing Swarmly**
 > Working on my-app
+> \#1 on the weekly leaderboard
 > 01:12:34 elapsed
 
 ## Install
@@ -38,6 +39,7 @@ at http://localhost:4777. Then:
 
 Needs Node.js 22.13 or later, or Bun. Works on macOS, Linux and Windows.
 
+By default, the second line shows your weekly leaderboard position when a rank is available.
 Swarmly uses the most recently updated top-level thread in a visible project. Simply viewing
 another thread may not change your status. Archived and deleted threads are skipped.
 Choose **Show no project** to omit project names. Legacy `{thread}` templates hide their line.
