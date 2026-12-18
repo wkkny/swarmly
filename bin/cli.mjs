@@ -263,9 +263,6 @@ async function setup() {
   const status = await settingsUp(15000);
   if (!status) fail(`It didn't start. See the log: ${LOG_FILE}`);
   ok(`Running. Settings: ${bold(SETTINGS_URL)}`);
-  if (process.platform === "darwin") {
-    console.log(dim("\n  macOS may ask to let node control System Events. Allow it so your status shows the project you have open."));
-  }
   console.log(`\n  Next: on the settings page, click ${bold("Join leaderboard")} to compete on tokens.\n`);
   if (!process.argv.includes("--no-open")) openUrl(SETTINGS_URL);
 }

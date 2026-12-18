@@ -7,7 +7,6 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import fs from "node:fs";
-import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import crypto from "node:crypto";
@@ -46,7 +45,7 @@ const DEFAULTS = {
   details: "Working on {project}",
   state: "",
   noProject: "last", // "last": show the last project you worked in · "hide": leave project lines out
-  hiddenProjects: [], // shown as if no project is open
+  hiddenProjects: [], // skipped during project lookup
   showIcon: true,
   iconText: "T3 Code {channel} · {version}",
   showTimer: true,
@@ -109,8 +108,6 @@ function readRuntime() {
 
 let db;
 const openDb = () => (db ??= new DatabaseSync(path.join(OPTS.userData, "statev2.sqlite"), { readOnly: true }));
-const isReal = (title) => title && title !== "No project";
-
 function projectTitles() {
   return openDb()
     .prepare(`SELECT title FROM projection_projects WHERE deleted_at IS NULL AND title <> 'No project' ORDER BY updated_at DESC`)
@@ -120,74 +117,37 @@ function projectTitles() {
 
 // Most recently active top-level thread that belongs to a real, not-hidden project.
 function recentProject(hidden) {
-  const rows = openDb()
+  const row = openDb()
     .prepare(
       `SELECT p.title FROM orchestration_v2_projection_threads t
          JOIN projection_projects p ON p.project_id = t.project_id
-        WHERE t.deleted_at IS NULL AND t.archived_at IS NULL AND p.title <> 'No project'
+        WHERE t.deleted_at IS NULL AND t.archived_at IS NULL AND p.deleted_at IS NULL AND p.title <> 'No project'
           AND json_extract(t.payload_json,'$.lineage.relationshipToParent') IS NULL
-        ORDER BY t.updated_at DESC LIMIT 50`,
+          AND p.title NOT IN (SELECT value FROM json_each(?))
+        ORDER BY t.updated_at DESC LIMIT 1`,
     )
-    .all();
-  return rows.find((r) => !hidden.has(r.title))?.title;
+    .get(JSON.stringify(hidden));
+  return row?.title;
 }
 
-// macOS: the T3 Code window title is "<project> / <thread>" for the thread on screen.
-let windowAccess = null;
-function windowTitles() {
-  if (process.platform !== "darwin") return Promise.resolve([]);
-  const script =
-    'tell application "System Events" to tell (first process whose name starts with "T3 Code") to get name of windows';
-  return new Promise((res) =>
-    execFile("osascript", ["-e", script], { timeout: 3000 }, (err, out) => {
-      windowAccess = !err;
-      if (err) dbg("window title lookup failed:", err.message.trim());
-      res(err ? [] : out.trim().split(", ").filter(Boolean));
-    }),
-  );
-}
-
-async function readT3() {
+function readT3() {
   const rt = readRuntime();
   if (!rt) return { running: false };
-  const known = new Set(projectTitles());
-  const hidden = new Set(settings.hiddenProjects);
-  const titles = await windowTitles();
-  let openProject, thread;
-  for (const t of titles) {
-    const i = t.indexOf(" / ");
-    if (i < 0) continue;
-    const p = t.slice(0, i);
-    if (p === "No project" || known.has(p)) {
-      openProject = p;
-      thread = t.slice(i + 3);
-      break;
-    }
-  }
-  let project, source;
-  if (isReal(openProject) && !hidden.has(openProject)) [project, source] = [openProject, "open"];
-  else if (settings.noProject === "last") {
-    project = recentProject(hidden);
-    source = project ? "last" : "none";
-  } else source = "none";
-
+  const project = settings.noProject === "last" ? recentProject(settings.hiddenProjects) : undefined;
   const nightly = /nightly/i.test(rt.serverVersion ?? "");
   return {
     running: true,
     channel: nightly ? "Nightly" : "Stable",
     version: rt.serverVersion ?? "",
     startedAt: Date.parse(rt.startedAt) || Date.now(),
-    openProject,
-    thread,
     project,
-    projectSource: source,
   };
 }
 
 // ---------- presence ----------
 const clip = (s, n = 128) => (s && s.length > n ? s.slice(0, n - 1) + "…" : s);
 
-// Fill {project} {thread} {channel} {version}. A line that uses a variable with no value is dropped.
+// Missing variables hide their line, including legacy {thread} templates.
 function fill(template, vars) {
   if (!template?.trim()) return undefined;
   let missing = false;
@@ -207,7 +167,7 @@ function buildActivity(t3) {
   if (!settings.enabled || !t3.running) return null;
   if (t3.project !== projectSince.project) projectSince = { project: t3.project, at: Date.now() };
 
-  const vars = { project: t3.project, thread: t3.thread, channel: t3.channel, version: t3.version, ...rankVars() };
+  const vars = { project: t3.project, thread: undefined, channel: t3.channel, version: t3.version, ...rankVars() };
   const activity = {
     type: VERBS[settings.verb],
     name: fill(settings.name, vars) ?? "Swarmly",
@@ -341,7 +301,7 @@ let current = { t3: { running: false }, activity: null, discordError: null, upda
 async function tick() {
   let t3;
   try {
-    t3 = await readT3();
+    t3 = readT3();
   } catch (e) {
     dbg("state read failed:", e.message);
     db?.close?.();
@@ -521,7 +481,6 @@ function status() {
       },
       error: current.discordError ?? ipc.lastError,
     },
-    windowAccess,
     leaderboard: leaderboardStatus(),
     updatedAt: current.updatedAt,
   };

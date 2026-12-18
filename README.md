@@ -32,12 +32,13 @@ It checks your setup, starts itself in the background at every login, and opens 
 at http://localhost:4777. Then:
 
 1. In Discord, turn on **Settings → Activity Privacy → Share your detected activities with others**.
-2. On macOS, click **Allow** when asked to let `node` (or `bun`) control System Events. That's how
-   it sees which project you have open. Without it, your status shows your last project.
-3. Optional: on the settings page, click **Join leaderboard** and sign in with Discord.
+2. Optional: on the settings page, click **Join leaderboard** and sign in with Discord.
 
-Needs Node.js 22.13 or later, or Bun. Works on macOS, Linux and Windows. Detecting the open
-project uses the window title, which only works on macOS; elsewhere it shows your last project.
+Needs Node.js 22.13 or later, or Bun. Works on macOS, Linux and Windows.
+
+Swarmly uses the most recently updated top-level thread in a visible project. Simply viewing
+another thread may not change your status. Archived and deleted threads are skipped.
+Choose **Show no project** to omit project names. Legacy `{thread}` templates hide their line.
 
 ## Commands
 
@@ -56,7 +57,7 @@ From the checkout, run `node bin/cli.mjs <command>`. To update, run `git pull --
 
 Change the status text, the activity type (Playing, Watching, Listening to, Competing in) and
 name, hide projects, toggle the Stable or Nightly icon and timer, and add a button. A live preview
-shows the Discord card and member list. Text can use `{project}`, `{thread}`, `{channel}`,
+shows the Discord card and member list. Text can use `{project}`, `{channel}`,
 `{version}`, and once you've joined the leaderboard `{rank}`, `{tokens}`, `{rankToday}`,
 `{tokensToday}`, `{rankAll}` and `{tokensAll}`.
 
@@ -64,17 +65,17 @@ shows the Discord card and member list. Text can use `{project}`, `{thread}`, `{
 
 Ranks people by tokens used through T3 Code: every Claude and Codex model call, including cached
 input. Counts come from the providers' logs on your computer (`~/.claude/projects` and
-`~/.codex/sessions`), filtered to T3 Code sessions. Only daily totals per model are uploaded,
-every 5 minutes; never prompts or code. **Leave and delete my data** on the settings page removes
+`~/.codex/sessions`), filtered to T3 Code sessions. Daily token and call counts by provider and model are uploaded
+every 5 minutes. Prompts and code stay local. **Leave and delete my data** on the settings page removes
 your account and totals. Cursor and OpenCode don't log usage locally, so they aren't counted.
 
 In Discord, `/leaderboard` shows the top 10 once the Discord app for Swarmly is added to your account or server.
 
 ## Privacy
 
-- Reads T3 Code's local data read-only, and only talks to the Discord app on your computer.
+- Reads T3 Code metadata in read-only mode. No macOS Automation permission is needed. Discord receives your configured activity, including the project name by default.
 - The settings page only listens on `127.0.0.1`.
-- The leaderboard is opt-in. Your settings, token and caches are in `~/.t3code-discord`.
+- Automatic log scanning starts only after you join the public leaderboard. The manual `usage` command runs locally without uploading. Your Discord identity and ranking are public when you join. Your settings, token and caches are in `~/.t3code-discord`.
 
 ## Repository layout
 
