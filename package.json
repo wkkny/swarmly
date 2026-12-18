@@ -1,0 +1,37 @@
+{
+  "name": "t3code-discord",
+  "version": "0.1.0",
+  "description": "Show what you're doing in T3 Code on your Discord profile, and compete on the T3 Code token leaderboard.",
+  "type": "module",
+  "bin": {
+    "t3code-discord": "bin/cli.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "web",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13"
+  },
+  "keywords": [
+    "t3code",
+    "t3-code",
+    "discord",
+    "rich-presence",
+    "leaderboard",
+    "claude",
+    "codex"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wkkny/t3code-discord.git"
+  },
+  "homepage": "https://github.com/wkkny/t3code-discord#readme",
+  "bugs": {
+    "url": "https://github.com/wkkny/t3code-discord/issues"
+  }
+}

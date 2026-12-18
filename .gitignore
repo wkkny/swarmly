@@ -1,0 +1,7 @@
+config.json
+.cache/
+node_modules/
+*.tgz
+.DS_Store
+.vercel
+.env*

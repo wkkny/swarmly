@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>T3 Code · Discord status</title>
+<style>
+  :root {
+    --bg: #111214;
+    --panel: #1a1b1e;
+    --panel-2: #222327;
+    --line: #2c2d32;
+    --text: #ececf1;
+    --muted: #9a9ba3;
+    --faint: #6d6e76;
+    --accent: #5865f2;
+    --green: #23a55a;
+    --warn: #f0b232;
+    --danger: #f23f43;
+    --radius: 12px;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 14px/1.45 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  main {
+    max-width: 1040px;
+    margin: 0 auto;
+    padding: 40px 28px 64px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 32px;
+    align-items: start;
+  }
+  @media (max-width: 860px) {
+    main { grid-template-columns: 1fr; }
+    aside { order: -1; position: static !important; }
+  }
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
+  header img { width: 40px; height: 40px; border-radius: 10px; }
+  h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  header p { margin: 2px 0 0; color: var(--muted); }
+  .master { margin-left: auto; }
+
+  section {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  section h2 { font-size: 13px; font-weight: 600; margin: 0 0 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .field + .field { margin-top: 16px; }
+  label.title { display: block; font-weight: 550; margin-bottom: 6px; }
+  .hint { color: var(--faint); font-size: 12.5px; margin-top: 6px; }
+  input[type="text"], input[type="url"], select {
+    width: 100%;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 9px 11px;
+    font: inherit;
+    outline: none;
+    transition: border-color 120ms ease;
+  }
+  input:focus-visible, select:focus-visible { border-color: var(--accent); }
+  input::placeholder { color: var(--faint); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .chip {
+    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: var(--panel-2);
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 3px 7px;
+    cursor: pointer;
+    transition: color 120ms ease, border-color 120ms ease;
+  }
+  .chip:hover { color: var(--text); border-color: #45464d; }
+  .chip:active { transform: scale(0.97); }
+
+  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .switch + .switch, .switch + .field, .field + .switch { margin-top: 16px; }
+  .switch .label { font-weight: 550; }
+  .switch .sub { color: var(--faint); font-size: 12.5px; }
+  .toggle { position: relative; width: 40px; height: 24px; flex: none; }
+  .toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .toggle span {
+    position: absolute; inset: 0; border-radius: 99px; background: #4e5058; pointer-events: none;
+    transition: background-color 160ms ease;
+  }
+  .toggle span::after {
+    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: #fff; transition: transform 160ms cubic-bezier(0.3, 0.7, 0.4, 1);
+  }
+  .toggle input:checked + span { background: var(--green); }
+  .toggle input:checked + span::after { transform: translateX(16px); }
+  .toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+  .seg span { display: block; padding: 6px 12px; border-radius: 6px; color: var(--muted); font-weight: 500; pointer-events: none; transition: background-color 120ms ease, color 120ms ease; }
+  .seg input:checked + span { background: var(--panel-2); color: var(--text); }
+  .seg input:focus-visible + span { outline: 2px solid var(--accent); }
+
+  .projects { display: flex; flex-wrap: wrap; gap: 8px; }
+  .projects label {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; user-select: none;
+  }
+  .projects input { accent-color: var(--accent); margin: 0; }
+  .projects label:has(input:checked) { border-color: #4a4d8f; background: #1c1d33; }
+  .empty { color: var(--faint); }
+
+  /* preview */
+  aside { position: sticky; top: 24px; }
+  .preview-label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 10px; }
+  /* Sizes match Discord's profile "Current activity" card at 100% zoom. */
+  .card {
+    background: #232428;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px 12px 20px;
+  }
+  .card .kind { font-size: 12px; line-height: 16px; font-weight: 600; color: #dbdee1; margin-bottom: 16px; }
+  .card .body { display: flex; gap: 18px; align-items: center; padding-left: 8px; }
+  .card .art { width: 84px; height: 84px; border-radius: 10px; flex: none; object-fit: cover; background: #36373d; }
+  .card .art.none { display: grid; place-items: center; color: var(--faint); font-size: 12px; }
+  .card .text { min-width: 0; }
+  .card .name { font-weight: 600; font-size: 16px; line-height: 20px; }
+  .card .line { color: #dbdee1; font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+  .card .time { color: var(--green); font: 600 12px/16px ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 4px; display: flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
+  .card .time svg { width: 14px; height: 14px; }
+  .card .btn {
+    display: block; text-align: center; margin-top: 16px; padding: 7px; border-radius: 8px;
+    background: #4e5058; color: #fff; font-size: 14px; font-weight: 550; text-decoration: none;
+  }
+  .card.off { display: grid; place-items: center; min-height: 120px; color: var(--faint); text-align: center; padding: 24px; }
+
+  /* member list row */
+  .member { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 6px 8px; border-radius: 8px; background: #1e1f22; border: 1px solid var(--line); }
+  .member .av { width: 32px; height: 32px; border-radius: 50%; background: #36373d; flex: none; object-fit: cover; }
+  .member .who { font-size: 15px; font-weight: 500; line-height: 18px; }
+  .member .act { font-size: 12px; line-height: 16px; color: var(--muted); display: flex; gap: 4px; align-items: center; min-width: 0; }
+  .member .act span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .member .act b { font-weight: 600; color: #dbdee1; }
+  .sublabel { font-size: 12px; color: var(--faint); margin-top: 14px; }
+
+  .status { margin-top: 16px; display: grid; gap: 8px; }
+  .stat { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--faint); }
+  .dot.ok { background: var(--green); }
+  .dot.warn { background: var(--warn); }
+  .dot.bad { background: var(--danger); }
+  .stat img { width: 20px; height: 20px; border-radius: 50%; }
+  .stat b { color: var(--text); font-weight: 550; }
+
+  .btn-primary, .btn-quiet {
+    font: inherit; font-weight: 550; border-radius: 8px; padding: 8px 14px; cursor: pointer;
+    transition: background-color 120ms ease, transform 100ms ease;
+  }
+  .btn-primary { background: var(--accent); color: #fff; border: 0; }
+  .btn-primary:hover { background: #4752c4; }
+  .btn-quiet { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .btn-quiet:hover { color: var(--text); }
+  .btn-primary:active, .btn-quiet:active { transform: scale(0.97); }
+  .btn-primary:disabled { opacity: 0.6; cursor: default; }
+  .lb-me { display: flex; align-items: center; gap: 12px; }
+  .lb-me img { width: 36px; height: 36px; border-radius: 50%; }
+  .lb-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
+  .lb-stat { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .lb-stat .k { color: var(--faint); font-size: 12px; }
+  .lb-stat .v { font: 600 16px ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
+  .lb-stat .v small { color: var(--muted); font-weight: 500; font-size: 12px; margin-left: 4px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .saved { color: var(--faint); font-size: 12.5px; min-height: 18px; margin-top: 12px; transition: opacity 200ms ease; }
+  .reset { background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0; }
+  .reset:hover { color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img id="logo" alt="" />
+    <div>
+      <h1>Discord status</h1>
+      <p>What your Discord profile shows while T3 Code is open.</p>
+    </div>
+    <div class="switch master">
+      <div class="label">Show on Discord</div>
+      <div class="toggle"><input type="checkbox" id="enabled" aria-label="Show on Discord" /><span></span></div>
+    </div>
+  </header>
+
+  <div>
+    <section>
+      <h2>Activity</h2>
+      <div class="field">
+        <label class="title">Shown as</label>
+        <div class="seg" role="radiogroup" aria-label="Activity type">
+          <label><input type="radio" name="verb" value="playing" /><span>Playing</span></label>
+          <label><input type="radio" name="verb" value="watching" /><span>Watching</span></label>
+          <label><input type="radio" name="verb" value="listening" /><span>Listening to</span></label>
+          <label><input type="radio" name="verb" value="competing" /><span>Competing in</span></label>
+        </div>
+        <div class="hint">Discord only allows these four. A custom word like "Coding" isn't possible, but the name below can be anything.</div>
+      </div>
+      <div class="field">
+        <label class="title" for="name">Name</label>
+        <input type="text" id="name" maxlength="128" placeholder="T3 Code" />
+        <div class="chips" data-for="name"></div>
+      </div>
+      <div class="field">
+        <label class="title">In the member list, show</label>
+        <div class="seg" role="radiogroup" aria-label="Member list text">
+          <label><input type="radio" name="memberList" value="name" /><span>Name</span></label>
+          <label><input type="radio" name="memberList" value="details" /><span>First line</span></label>
+          <label><input type="radio" name="memberList" value="state" /><span>Second line</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Text</h2>
+      <div class="field">
+        <label class="title" for="details">First line</label>
+        <input type="text" id="details" maxlength="128" placeholder="Working on {project}" />
+        <div class="chips" data-for="details"></div>
+      </div>
+      <div class="field">
+        <label class="title" for="state">Second line</label>
+        <input type="text" id="state" maxlength="128" placeholder="Leave empty to hide" />
+        <div class="chips" data-for="state"></div>
+        <div class="hint">A line is hidden when a name it uses isn't available, such as {project} with no project open.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Project</h2>
+      <div class="field">
+        <label class="title">When the open thread has no project</label>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="noProject" value="last" /><span>Show the last project</span></label>
+          <label><input type="radio" name="noProject" value="hide" /><span>Show no project</span></label>
+        </div>
+      </div>
+      <div class="field">
+        <label class="title">Never show these projects</label>
+        <div class="projects" id="projects"></div>
+        <div class="hint">Hidden projects are treated like a thread with no project.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Icon and timer</h2>
+      <div class="switch">
+        <div><div class="label">Stable or Nightly icon</div><div class="sub">Matches the T3 Code you're running.</div></div>
+        <div class="toggle"><input type="checkbox" id="showIcon" aria-label="Show icon" /><span></span></div>
+      </div>
+      <div class="field" id="iconTextField">
+        <label class="title" for="iconText">Text when hovering the icon</label>
+        <input type="text" id="iconText" maxlength="128" />
+        <div class="chips" data-for="iconText"></div>
+      </div>
+      <div class="switch">
+        <div><div class="label">Elapsed time</div></div>
+        <div class="toggle"><input type="checkbox" id="showTimer" aria-label="Show elapsed time" /><span></span></div>
+      </div>
+      <div class="field" id="timerFromField">
+        <div class="seg" role="radiogroup" aria-label="Count from">
+          <label><input type="radio" name="timerFrom" value="app" /><span>Since T3 Code opened</span></label>
+          <label><input type="radio" name="timerFrom" value="project" /><span>Since switching project</span></label>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Button</h2>
+      <div class="row">
+        <div>
+          <label class="title" for="buttonLabel">Label</label>
+          <input type="text" id="buttonLabel" maxlength="32" placeholder="Get T3 Code" />
+        </div>
+        <div>
+          <label class="title" for="buttonUrl">Link</label>
+          <input type="url" id="buttonUrl" placeholder="https://t3.codes" />
+        </div>
+      </div>
+      <div class="hint">Leave empty for no button. Discord only shows buttons to other people, not on your own profile.</div>
+    </section>
+
+    <section id="lb">
+      <h2>Leaderboard</h2>
+      <div id="lbBody"></div>
+    </section>
+
+    <button class="reset" id="reset" type="button">Reset to defaults</button>
+  </div>
+
+  <aside>
+    <p class="preview-label">Preview</p>
+    <div id="card"></div>
+    <div id="memberWrap" hidden>
+      <div class="sublabel">Member list</div>
+      <div class="member" id="member"></div>
+    </div>
+    <div class="status" id="status"></div>
+    <div class="saved" id="saved" aria-live="polite"></div>
+  </aside>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const VERB = { 0: "Playing", 2: "Listening to", 3: "Watching", 5: "Competing in" };
+const VARS = ["{project}", "{thread}", "{channel}", "{version}", "{rank}", "{tokens}", "{tokensToday}"];
+let data = null;
+let dirty = false;
+let saveTimer;
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+document.querySelectorAll(".chips").forEach((box) => {
+  for (const v of VARS) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.textContent = v;
+    b.addEventListener("click", () => {
+      const input = $(box.dataset.for);
+      const { selectionStart: s = input.value.length, selectionEnd: e = input.value.length } = input;
+      input.value = input.value.slice(0, s) + v + input.value.slice(e);
+      input.focus();
+      input.setSelectionRange(s + v.length, s + v.length);
+      queueSave();
+    });
+    box.appendChild(b);
+  }
+});
+
+function readForm() {
+  return {
+    enabled: $("enabled").checked,
+    verb: document.querySelector('input[name="verb"]:checked')?.value,
+    name: $("name").value,
+    memberList: document.querySelector('input[name="memberList"]:checked')?.value,
+    details: $("details").value,
+    state: $("state").value,
+    noProject: document.querySelector('input[name="noProject"]:checked')?.value,
+    hiddenProjects: [...document.querySelectorAll("#projects input:checked")].map((i) => i.value),
+    showIcon: $("showIcon").checked,
+    iconText: $("iconText").value,
+    showTimer: $("showTimer").checked,
+    timerFrom: document.querySelector('input[name="timerFrom"]:checked')?.value,
+    buttonLabel: $("buttonLabel").value,
+    buttonUrl: $("buttonUrl").value,
+  };
+}
+
+function fillForm(s, projects) {
+  $("enabled").checked = s.enabled;
+  for (const k of ["name", "details", "state", "iconText", "buttonLabel", "buttonUrl"]) $(k).value = s[k];
+  $("showIcon").checked = s.showIcon;
+  $("showTimer").checked = s.showTimer;
+  document.querySelector(`input[name="verb"][value="${s.verb}"]`).checked = true;
+  document.querySelector(`input[name="memberList"][value="${s.memberList}"]`).checked = true;
+  document.querySelector(`input[name="noProject"][value="${s.noProject}"]`).checked = true;
+  document.querySelector(`input[name="timerFrom"][value="${s.timerFrom}"]`).checked = true;
+  const all = [...new Set([...projects, ...s.hiddenProjects])];
+  $("projects").innerHTML = all.length
+    ? all.map((p) => `<label><input type="checkbox" value="${esc(p)}" ${s.hiddenProjects.includes(p) ? "checked" : ""}/>${esc(p)}</label>`).join("")
+    : `<span class="empty">No projects yet.</span>`;
+  syncDisabled();
+}
+
+function syncDisabled() {
+  $("iconTextField").style.opacity = $("showIcon").checked ? 1 : 0.45;
+  $("timerFromField").style.opacity = $("showTimer").checked ? 1 : 0.45;
+}
+
+function elapsed(start) {
+  const s = Math.max(0, Math.floor((Date.now() - start) / 1000));
+  const pad = (n) => String(n).padStart(2, "0");
+  const h = Math.floor(s / 3600);
+  return (h ? `${h}:` : "") + `${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+}
+
+function renderCard() {
+  const a = data?.activity;
+  const card = $("card");
+  if (!data) return;
+  $("memberWrap").hidden = !a;
+  if (!a) {
+    const why = !data.settings.enabled ? "Turned off. Nothing shows on Discord." : "T3 Code isn't open, so nothing shows on Discord.";
+    card.className = "card off";
+    card.innerHTML = why;
+    return;
+  }
+  const art = a.assets?.large_image?.startsWith("http")
+    ? `<img class="art" src="${esc(a.assets.large_image)}" alt="" title="${esc(a.assets.large_text ?? "")}" />`
+    : a.assets ? `<div class="art none">icon</div>` : "";
+  card.className = "card";
+  card.innerHTML = `
+    <div class="kind">${VERB[a.type] ?? "Playing"}</div>
+    <div class="body">
+      ${art}
+      <div class="text">
+        <div class="name">${esc(a.name)}</div>
+        ${a.details ? `<div class="line">${esc(a.details)}</div>` : ""}
+        ${a.state ? `<div class="line">${esc(a.state)}</div>` : ""}
+        ${a.timestamps ? `<div class="time"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.97 7.1A4 4 0 0 0 17.2 4.5H6.8a4 4 0 0 0-3.77 2.6L1.2 12.6a3.6 3.6 0 0 0 5.82 3.88L8.5 15h7l1.48 1.48a3.6 3.6 0 0 0 5.82-3.88zM9 11H8v1a1 1 0 1 1-2 0v-1H5a1 1 0 1 1 0-2h1V8a1 1 0 1 1 2 0v1h1a1 1 0 1 1 0 2m6.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m3-3a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"/></svg><span data-start="${a.timestamps.start}">${elapsed(a.timestamps.start)}</span></div>` : ""}
+      </div>
+    </div>
+    ${a.buttons?.length ? `<a class="btn" href="${esc(a.buttons[0].url)}" target="_blank" rel="noreferrer">${esc(a.buttons[0].label)}</a>` : ""}`;
+  const shown = [a.name, a.state, a.details][a.status_display_type ?? 0] || a.name;
+  const user = data.discord.user;
+  $("member").innerHTML = `
+    ${user?.avatar ? `<img class="av" src="${esc(user.avatar)}" alt="" />` : `<div class="av"></div>`}
+    <div style="min-width:0">
+      <div class="who">${esc(user?.globalName || user?.username || "You")}</div>
+      <div class="act"><span>${VERB[a.type] ?? "Playing"} <b>${esc(shown)}</b></span></div>
+    </div>`;
+}
+
+function renderStatus() {
+  const { discord, t3, windowAccess } = data;
+  const rows = [];
+  if (discord.connected) {
+    const name = discord.user?.globalName || discord.user?.username || "Discord";
+    rows.push(`<div class="stat">${discord.user?.avatar ? `<img src="${esc(discord.user.avatar)}" alt="" />` : `<span class="dot ok"></span>`}<span>Connected as <b>${esc(name)}</b></span></div>`);
+  } else {
+    rows.push(`<div class="stat"><span class="dot bad"></span><span>${esc(discord.error || "Connecting to Discord…")}</span></div>`);
+  }
+  if (t3.running) {
+    rows.push(`<div class="stat"><span class="dot ok"></span><span>T3 Code <b>${esc(t3.channel)}</b> is open</span></div>`);
+    const src = { open: "from the thread you have open", last: "the last project you worked in", none: "" }[t3.projectSource];
+    rows.push(t3.project
+      ? `<div class="stat"><span class="dot ok"></span><span>Project: <b>${esc(t3.project)}</b>, ${src}</span></div>`
+      : `<div class="stat"><span class="dot"></span><span>No project to show</span></div>`);
+  } else {
+    rows.push(`<div class="stat"><span class="dot"></span><span>T3 Code isn't open</span></div>`);
+  }
+  if (windowAccess === false) {
+    rows.push(`<div class="stat"><span class="dot warn"></span><span>Can't see which thread is open. Allow <b>node</b> under System Settings → Privacy &amp; Security → Automation → System Events.</span></div>`);
+  }
+  $("status").innerHTML = rows.join("");
+}
+
+function fmtTokens(n) {
+  return n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
+}
+
+let lbKey = "";
+function renderLeaderboard() {
+  const lb = data.leaderboard;
+  // Only rebuild when something changed, so buttons don't flicker under the cursor.
+  const key = JSON.stringify([lb.joined, lb.linking, lb.me, lb.error, lb.lastUpload]);
+  if (key === lbKey) return;
+  lbKey = key;
+  const body = $("lbBody");
+  if (!lb.joined) {
+    body.innerHTML = `
+      <p style="margin:0 0 14px;color:var(--muted)">Compete on tokens used through T3 Code. Only daily totals per model are sent, never prompts or code.</p>
+      <div class="actions">
+        <button class="btn-primary" id="lbJoin" type="button" ${lb.linking ? "disabled" : ""}>${lb.linking ? "Waiting for Discord sign-in…" : "Join leaderboard"}</button>
+        <a class="btn-quiet" href="${esc(lb.url)}" target="_blank" rel="noreferrer" style="text-decoration:none">View leaderboard</a>
+      </div>`;
+    $("lbJoin").addEventListener("click", joinLeaderboard);
+    return;
+  }
+  const r = lb.me?.ranks ?? {};
+  const stat = (label, x) => `<div class="lb-stat"><div class="k">${label}</div><div class="v">${x ? `#${x.rank}<small>${fmtTokens(x.total)}</small>` : "–"}</div></div>`;
+  const when = lb.lastUpload ? `Uploaded ${new Date(lb.lastUpload).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Uploading…";
+  body.innerHTML = `
+    <div class="lb-me">
+      ${lb.me?.user?.avatar ? `<img src="${esc(lb.me.user.avatar)}" alt="" />` : ""}
+      <div><b>${esc(lb.me?.user?.name ?? "Joined")}</b><div class="hint" style="margin:0">${esc(lb.error ? `Couldn't sync: ${lb.error}` : when)}</div></div>
+    </div>
+    <div class="lb-stats">${stat("Today", r.today)}${stat("7 days", r.week)}${stat("All time", r.all)}</div>
+    <div class="hint" style="margin:0 0 14px">Add <b>{rank}</b> or <b>{tokens}</b> (7 days) to a line above to show them on Discord.</div>
+    <div class="actions">
+      <a class="btn-quiet" href="${esc(lb.url)}" target="_blank" rel="noreferrer" style="text-decoration:none">View leaderboard</a>
+      <button class="btn-quiet" id="lbSync" type="button">Upload now</button>
+      <button class="btn-quiet" id="lbLeave" type="button">Leave and delete my data</button>
+    </div>`;
+  $("lbSync").addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = "Uploading…";
+    data = await (await fetch("/api/leaderboard/sync", { method: "POST" })).json();
+    lbKey = "";
+    render(false);
+  });
+  $("lbLeave").addEventListener("click", async () => {
+    if (!confirm("Leave the leaderboard? This deletes your account and all uploaded totals from it.")) return;
+    data = await (await fetch("/api/leaderboard/leave", { method: "POST" })).json();
+    render(false);
+  });
+}
+
+async function joinLeaderboard() {
+  // Open the tab synchronously so the popup blocker allows it, then point it at the sign-in link.
+  const tab = window.open("about:blank", "_blank");
+  const { url } = await (await fetch("/api/leaderboard/join", { method: "POST" })).json();
+  if (tab) tab.location = url;
+  else location.href = url;
+  load(false);
+}
+
+function render(fillInputs) {
+  if (fillInputs) fillForm(data.settings, data.projects);
+  if (data.t3.channel) $("logo").src = data.activity?.assets?.large_image?.startsWith("http") ? data.activity.assets.large_image : "";
+  $("logo").style.visibility = $("logo").src ? "visible" : "hidden";
+  renderCard();
+  renderStatus();
+  renderLeaderboard();
+}
+
+async function load(fillInputs) {
+  try {
+    const res = await fetch("/api/status");
+    data = await res.json();
+    render(fillInputs && !dirty);
+  } catch {
+    $("status").innerHTML = `<div class="stat"><span class="dot bad"></span><span>The background script isn't running.</span></div>`;
+  }
+}
+
+function queueSave() {
+  dirty = true;
+  syncDisabled();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, 350);
+}
+
+async function save(body = readForm()) {
+  $("saved").textContent = "Saving…";
+  try {
+    const res = await fetch("/api/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    if (!res.ok) throw new Error((await res.json()).error);
+    data = await res.json();
+    dirty = false;
+    render(false);
+    $("saved").textContent = "Saved. Discord updates in a few seconds.";
+  } catch (e) {
+    $("saved").textContent = `Couldn't save: ${e.message}`;
+  }
+}
+
+document.querySelector("main").addEventListener("input", (e) => { if (e.target.matches("input")) queueSave(); });
+$("enabled").addEventListener("change", queueSave);
+$("reset").addEventListener("click", async () => {
+  await save({ ...data.defaults });
+  fillForm(data.settings, data.projects);
+});
+
+setInterval(() => document.querySelectorAll("[data-start]").forEach((el) => (el.textContent = elapsed(+el.dataset.start))), 1000);
+setInterval(() => load(false), 3000);
+load(true);
+</script>
+</body>
+</html>

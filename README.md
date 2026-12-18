@@ -1,0 +1,80 @@
+# t3code-discord
+
+Show what you're doing in [T3 Code](https://t3.codes) on your Discord profile, and compete on the
+[T3 Code token leaderboard](https://t3code-leaderboard.vercel.app).
+
+> **Playing T3 Code**
+> Working on my-app
+> 01:12:34 elapsed
+
+## Install
+
+Run one of these, with the Discord desktop app open:
+
+```sh
+npx t3code-discord
+bunx t3code-discord
+pnpm dlx t3code-discord
+yarn dlx t3code-discord
+```
+
+It checks your setup, starts itself in the background at every login, and opens the settings page
+at http://localhost:4777. Then:
+
+1. In Discord, turn on **Settings → Activity Privacy → Share your detected activities with others**.
+2. On macOS, click **Allow** when asked to let `node` (or `bun`) control System Events. That's how
+   it sees which project you have open. Without it, your status shows your last project.
+3. Optional: on the settings page, click **Join leaderboard** and sign in with Discord.
+
+Needs Node.js 22.13 or later, or Bun. Works on macOS, Linux and Windows. Detecting the open
+project uses the window title, which only works on macOS; elsewhere it shows your last project.
+
+## Commands
+
+| Command | |
+|---|---|
+| `t3code-discord` | Set up, or update after a new release |
+| `t3code-discord start` | Run in the foreground instead |
+| `t3code-discord stop` | Stop and remove from login items (keeps settings) |
+| `t3code-discord status` | Show what's running |
+| `t3code-discord usage` | Print your T3 Code token totals |
+| `t3code-discord open` | Open the settings page |
+
+Prefix with `npx`, `bunx`, `pnpm dlx` or `yarn dlx`. To update, run `npx t3code-discord@latest`.
+
+## Settings page
+
+Change the status text, the activity type (Playing, Watching, Listening to, Competing in) and
+name, hide projects, toggle the Stable or Nightly icon and timer, and add a button. A live preview
+shows the Discord card and member list. Text can use `{project}`, `{thread}`, `{channel}`,
+`{version}`, and once you've joined the leaderboard `{rank}`, `{tokens}`, `{rankToday}`,
+`{tokensToday}`, `{rankAll}` and `{tokensAll}`.
+
+## Token leaderboard
+
+Ranks people by tokens used through T3 Code: every Claude and Codex model call, including cached
+input. Counts come from the providers' logs on your computer (`~/.claude/projects` and
+`~/.codex/sessions`), filtered to T3 Code sessions. Only daily totals per model are uploaded,
+every 5 minutes; never prompts or code. **Leave and delete my data** on the settings page removes
+your account and totals. Cursor and OpenCode don't log usage locally, so they aren't counted.
+
+In Discord, `/leaderboard` shows the top 10 once the T3 Code app is added to your account or server.
+
+## Privacy
+
+- Reads T3 Code's local data read-only, and only talks to the Discord app on your computer.
+- The settings page only listens on `127.0.0.1`.
+- The leaderboard is opt-in. Your settings, token and caches are in `~/.t3code-discord`.
+
+## Repository layout
+
+- `bin/cli.mjs`: the `t3code-discord` command (setup, background service)
+- `src/daemon.mjs`: talks to Discord, serves the settings page, uploads usage
+- `src/usage.mjs`: reads token usage from the Claude and Codex logs
+- `web/index.html`: the settings page
+- `site/`: the leaderboard website and `/leaderboard` bot (Next.js on Vercel, Neon Postgres)
+- `icons/`: the Stable and Nightly icons uploaded to the Discord app
+
+## License
+
+MIT
