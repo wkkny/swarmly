@@ -1,5 +1,5 @@
-// T3 Code → Discord Rich Presence, with a local settings page.
-// Reads T3 Code's local state (read-only) and talks to the Discord desktop client over its
+// Swarmly: Discord Rich Presence for your coding activity, with a local settings page.
+// Reads T3 Code, VS Code, Cursor and Zed state (read-only) and talks to the Discord desktop client over its
 // local IPC socket. No dependencies: Node 22.13+ or Bun (node:sqlite).
 
 import net from "node:net";
@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { DatabaseSync } from "node:sqlite";
 import crypto from "node:crypto";
 import { scanUsage } from "./usage.mjs";
+import { readEditors, editorProjects } from "./editors.mjs";
 import { DATA_DIR, DEFAULT_CLIENT_ID, PORT } from "./paths.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -19,16 +20,16 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 // ---------- runtime options (env) ----------
 const env = process.env;
 const OPTS = {
-  clientId: env.T3_DISCORD_CLIENT_ID || DEFAULT_CLIENT_ID,
+  clientId: env.SWARMLY_CLIENT_ID || DEFAULT_CLIENT_ID,
   userData: env.T3_USERDATA ?? path.join(os.homedir(), ".t3", "userdata"),
-  pollMs: Number(env.T3_DISCORD_POLL_MS ?? 3000),
+  pollMs: Number(env.SWARMLY_POLL_MS ?? 3000),
   port: PORT,
-  configFile: env.T3_DISCORD_CONFIG ?? path.join(DATA_DIR, "config.json"),
-  leaderboardUrl: (env.T3_LEADERBOARD_URL ?? "https://swarmly-app.vercel.app").replace(/\/$/, ""),
+  configFile: env.SWARMLY_CONFIG ?? path.join(DATA_DIR, "config.json"),
+  leaderboardUrl: (env.SWARMLY_LEADERBOARD_URL ?? "https://swarmly-app.vercel.app").replace(/\/$/, ""),
   tokenFile: path.join(DATA_DIR, "leaderboard-token"),
   usageCache: path.join(DATA_DIR, "cache", "usage.json"),
   uploadMs: 5 * 60_000,
-  debug: env.T3_DISCORD_DEBUG === "1" || process.argv.includes("--debug"),
+  debug: env.SWARMLY_DEBUG === "1" || process.argv.includes("--debug"),
   dryRun: process.argv.includes("--dry-run") || process.argv.includes("--once"),
 };
 
@@ -49,7 +50,7 @@ const DEFAULTS = {
   showIcon: true,
   iconText: "",
   showTimer: true,
-  timerFrom: "app", // "app": since T3 Code started · "project": since you switched project
+  timerFrom: "app", // "app": since the editor started · "project": since you switched project
   buttonLabel: "",
   buttonUrl: "",
 };
@@ -117,9 +118,9 @@ function projectTitles() {
 
 // Most recently active top-level thread that belongs to a real, not-hidden project.
 function recentProject(hidden) {
-  const row = openDb()
+  return openDb()
     .prepare(
-      `SELECT p.title FROM orchestration_v2_projection_threads t
+      `SELECT p.title, t.updated_at FROM orchestration_v2_projection_threads t
          JOIN projection_projects p ON p.project_id = t.project_id
         WHERE t.deleted_at IS NULL AND t.archived_at IS NULL AND p.deleted_at IS NULL AND p.title <> 'No project'
           AND json_extract(t.payload_json,'$.lineage.relationshipToParent') IS NULL
@@ -127,21 +128,44 @@ function recentProject(hidden) {
         ORDER BY t.updated_at DESC LIMIT 1`,
     )
     .get(JSON.stringify(hidden));
-  return row?.title;
 }
 
 function readT3() {
   const rt = readRuntime();
-  if (!rt) return { running: false };
-  const project = settings.noProject === "last" ? recentProject(settings.hiddenProjects) : undefined;
+  if (!rt) return null;
+  const recent = recentProject(settings.hiddenProjects);
   const nightly = /nightly/i.test(rt.serverVersion ?? "");
+  const startedAt = Date.parse(rt.startedAt) || Date.now();
   return {
+    id: "t3",
+    name: "T3 Code",
     running: true,
     channel: nightly ? "Nightly" : "Stable",
     version: rt.serverVersion ?? "",
-    startedAt: Date.parse(rt.startedAt) || Date.now(),
-    project,
+    startedAt,
+    activeAt: Math.max(startedAt, Date.parse(recent?.updated_at) || 0),
+    project: settings.noProject === "last" ? recent?.title : undefined,
   };
+}
+
+// Every running app, most recently used first. Discord shows the first one.
+let lastT3 = null;
+function readApps() {
+  try {
+    lastT3 = readT3();
+  } catch (e) {
+    // Keep the previous T3 Code state on a transient read error.
+    dbg("T3 Code state read failed:", e.message);
+    db?.close?.();
+    db = undefined;
+  }
+  let editors = [];
+  try {
+    editors = readEditors({ hidden: settings.hiddenProjects, showProject: settings.noProject === "last" });
+  } catch (e) {
+    dbg("editor detection failed:", e.message);
+  }
+  return [lastT3, ...editors].filter(Boolean).sort((a, b) => b.activeAt - a.activeAt);
 }
 
 // ---------- presence ----------
@@ -163,11 +187,12 @@ function fill(template, vars) {
 
 let projectSince = { project: undefined, at: Date.now() };
 
-function buildActivity(t3) {
-  if (!settings.enabled || !t3.running) return null;
-  if (t3.project !== projectSince.project) projectSince = { project: t3.project, at: Date.now() };
+function buildActivity(app) {
+  if (!settings.enabled || !app?.running) return null;
+  const key = `${app.id}:${app.project}`;
+  if (key !== projectSince.project) projectSince = { project: key, at: Date.now() };
 
-  const vars = { project: t3.project, thread: undefined, channel: t3.channel, version: t3.version, ...rankVars() };
+  const vars = { project: app.project, app: app.name, thread: undefined, channel: app.channel, version: app.version, ...rankVars() };
   const activity = {
     type: VERBS[settings.verb],
     name: fill(settings.name, vars) ?? "Swarmly",
@@ -178,7 +203,7 @@ function buildActivity(t3) {
   if (details) activity.details = details;
   if (state) activity.state = state;
   if (settings.showTimer) {
-    activity.timestamps = { start: settings.timerFrom === "project" ? projectSince.at : t3.startedAt };
+    activity.timestamps = { start: settings.timerFrom === "project" ? projectSince.at : app.startedAt };
   }
   if (settings.showIcon) {
     activity.assets = { large_image: OPTS.leaderboardUrl + "/bee.png" };
@@ -296,20 +321,13 @@ class DiscordIPC {
 // ---------- main loop ----------
 const ipc = new DiscordIPC();
 let last = "";
-let current = { t3: { running: false }, activity: null, discordError: null, updatedAt: 0 };
+let current = { app: { running: false }, apps: [], activity: null, discordError: null, updatedAt: 0 };
 
 async function tick() {
-  let t3;
-  try {
-    t3 = readT3();
-  } catch (e) {
-    dbg("state read failed:", e.message);
-    db?.close?.();
-    db = undefined;
-    return; // keep the previous presence on a transient read error
-  }
-  const activity = buildActivity(t3);
-  current = { ...current, t3, activity, updatedAt: Date.now() };
+  const apps = readApps();
+  const app = apps[0] ?? { running: false };
+  const activity = buildActivity(app);
+  current = { ...current, app, apps, activity, updatedAt: Date.now() };
 
   const key = JSON.stringify(activity);
   if (OPTS.dryRun) {
@@ -493,8 +511,9 @@ function status() {
   return {
     settings,
     defaults: DEFAULTS,
-    projects: current.t3.running || db ? safe(projectTitles, []) : [],
-    t3: current.t3,
+    projects: [...new Set([...(current.app.running || db ? safe(projectTitles, []) : []), ...safe(editorProjects, [])])],
+    app: current.app,
+    apps: current.apps,
     activity: current.activity,
     discord: {
       connected: ipc.ready,

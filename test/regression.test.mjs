@@ -12,7 +12,7 @@ function fixture(t) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   fs.mkdirSync(path.join(dir, "sessions"));
   return {
-    env: { ...process.env, CODEX_HOME: dir, CLAUDE_CONFIG_DIR: dir, T3_DISCORD_HOME: dir, T3_USERDATA: dir },
+    env: { ...process.env, CODEX_HOME: dir, CLAUDE_CONFIG_DIR: dir, SWARMLY_HOME: dir, T3_USERDATA: dir },
     token: path.join(dir, "leaderboard-token"),
     write(name, events) {
       const meta = { type: "session_meta", payload: { originator: "T3 Code" } };
@@ -72,7 +72,7 @@ test("sync respects API limits and failed deletion can be retried", { timeout: 1
   const port = await listen(probe);
   await new Promise(resolve => probe.close(resolve));
   const child = spawn(process.execPath, ["src/daemon.mjs", "--dry-run"], {
-    env: { ...f.env, T3_DISCORD_PORT: String(port), T3_LEADERBOARD_URL: "http://127.0.0.1:" + remote },
+    env: { ...f.env, SWARMLY_PORT: String(port), SWARMLY_LEADERBOARD_URL: "http://127.0.0.1:" + remote },
   });
   t.after(() => child.kill());
   for await (const chunk of child.stdout.iterator({ destroyOnReturn: false })) {

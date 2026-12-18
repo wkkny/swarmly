@@ -1,23 +1,27 @@
 #!/usr/bin/env node
-// swarmly-discord: show T3 Code on your Discord profile and join the token leaderboard.
+// swarmly-discord: show your coding activity on your Discord profile and join the token leaderboard.
 //   npx swarmly-discord          set up (install the background service and open settings)
 //   npx swarmly-discord start    run in the foreground
 //   npx swarmly-discord stop     remove the background service (keeps your settings)
 //   npx swarmly-discord status   show what's running
-//   npx swarmly-discord usage    print your T3 Code token totals
+//   npx swarmly-discord usage    print your editor token totals
 
 import { registerCommand, unregisterCommand } from "../src/command.mjs";
+import { installedEditors } from "../src/editors.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
 import { execFileSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { APP_DIR, DATA_DIR, LOG_FILE, PORT } from "../src/paths.mjs";
+import { APP_DIR, DATA_DIR, LEGACY_DIR, LOG_FILE, PORT, moveLegacyData } from "../src/paths.mjs";
 
 const PKG_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PKG = JSON.parse(fs.readFileSync(path.join(PKG_DIR, "package.json"), "utf8"));
-const LABEL = "com.t3code.discord-presence";
+const LABEL = "app.swarmly.discord";
+// LaunchAgent label used up to 0.1.1.
+const LEGACY_LABEL = "com.t3code.discord-presence";
+const launchAgent = (label) => path.join(os.homedir(), "Library", "LaunchAgents", `${label}.plist`);
 const SETTINGS_URL = `http://localhost:${PORT}`;
 const isBun = typeof Bun !== "undefined";
 
@@ -31,14 +35,15 @@ const fail = (s) => {
 };
 
 const HELP = `${bold("swarmly-discord")} ${dim(`v${PKG.version}`)}
-Show T3 Code on your Discord profile and join the token leaderboard.
+Show what you're coding in T3 Code, Zed, or VS Code and its forks on your Discord profile,
+and join the token leaderboard.
 
   ${bold("swarmly-discord")}          Set up: start in the background at login, open settings
   ${bold("swarmly-discord start")}    Run in the foreground (Ctrl+C to stop)
   ${bold("swarmly-discord stop")}     Stop and remove the background service (keeps settings)
   ${bold("swarmly-discord uninstall")} Stop and remove the service and local CLI link
   ${bold("swarmly-discord status")}   Show what's running
-  ${bold("swarmly-discord usage")}    Print your T3 Code token totals
+  ${bold("swarmly-discord usage")}    Print your editor token totals
   ${bold("swarmly-discord open")}     Open the settings page
 
 Works with npx, bunx, pnpm dlx and yarn dlx. Data lives in ${DATA_DIR}`;
@@ -118,11 +123,30 @@ function serviceCommand() {
   return isBun ? [runtime, daemon] : [runtime, "--no-warnings", daemon];
 }
 
+// POSIX shell single-quoting.
+const sh = (s) => `'${String(s).replace(/'/g, `'\\''`)}'`;
+
+// Starts the daemon now, detached, appending its output to the log. Used where there's no
+// service manager to do it (Linux without systemd, and Windows).
+function startDetached(cmd) {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  const log = fs.openSync(LOG_FILE, "a");
+  spawn(cmd[0], cmd.slice(1), { detached: true, stdio: ["ignore", log, log], windowsHide: true }).unref();
+  fs.closeSync(log);
+}
+
+// Stops a daemon started by startDetached, using the pid file it writes.
+function stopByPid() {
+  try {
+    process.kill(Number(fs.readFileSync(path.join(DATA_DIR, "daemon.pid"), "utf8")));
+  } catch {}
+}
+
 const xml = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const services = {
   darwin: {
-    file: path.join(os.homedir(), "Library", "LaunchAgents", `${LABEL}.plist`),
+    file: launchAgent(LABEL),
     install(cmd) {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       fs.writeFileSync(
@@ -147,7 +171,7 @@ const services = {
       for (let i = 0; ; i++) {
         try {
           execFileSync("launchctl", ["bootstrap", domain, this.file], { stdio: "pipe" });
-          return;
+          return "LaunchAgent";
         } catch (e) {
           if (i >= 20) throw new Error(`launchctl bootstrap failed: ${String(e.stderr ?? e.message).trim()}`);
           execFileSync("sleep", ["0.5"]);
@@ -155,28 +179,57 @@ const services = {
       }
     },
     remove() {
-      const job = `gui/${process.getuid()}/${LABEL}`;
-      try {
-        execFileSync("launchctl", ["bootout", job], { stdio: "ignore" });
-      } catch {}
-      // Wait for the job to be gone so the next setup can load it again.
-      for (let i = 0; i < 20; i++) {
+      for (const label of [LABEL, LEGACY_LABEL]) {
+        const job = `gui/${process.getuid()}/${label}`;
         try {
-          execFileSync("launchctl", ["print", job], { stdio: "ignore" });
-          execFileSync("sleep", ["0.5"]);
-        } catch {
-          break;
+          execFileSync("launchctl", ["bootout", job], { stdio: "ignore" });
+        } catch {}
+        // Wait for the job to be gone so the next setup can load it again.
+        for (let i = 0; i < 20; i++) {
+          try {
+            execFileSync("launchctl", ["print", job], { stdio: "ignore" });
+            execFileSync("sleep", ["0.5"]);
+          } catch {
+            break;
+          }
         }
+        fs.rmSync(launchAgent(label), { force: true });
       }
-      fs.rmSync(this.file, { force: true });
+    },
+    stop() {
+      this.remove();
     },
     installed() {
-      return fs.existsSync(this.file);
+      return [LABEL, LEGACY_LABEL].some((label) => fs.existsSync(launchAgent(label)));
     },
   },
   linux: {
     file: path.join(process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"), "systemd", "user", "swarmly-discord.service"),
+    // Without a systemd user session (WSL, some distros), a desktop autostart entry is used.
+    autostart: path.join(process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"), "autostart", "swarmly-discord.desktop"),
+    get script() {
+      return path.join(DATA_DIR, "start.sh");
+    },
+    hasSystemd() {
+      try {
+        execFileSync("systemctl", ["--user", "show-environment"], { stdio: "ignore", timeout: 5000 });
+        return true;
+      } catch {
+        return false;
+      }
+    },
     install(cmd) {
+      if (!this.hasSystemd()) {
+        this.stop();
+        fs.writeFileSync(this.script, `#!/bin/sh\nexec ${cmd.map(sh).join(" ")} >> ${sh(LOG_FILE)} 2>&1\n`, { mode: 0o755 });
+        fs.mkdirSync(path.dirname(this.autostart), { recursive: true });
+        // Desktop entry Exec: a quoted path, escaping \ " ` $ as the spec requires.
+        const exec = `"${this.script.replace(/[\\"`$]/g, "\\$&")}"`;
+        fs.writeFileSync(this.autostart, `[Desktop Entry]\nType=Application\nName=Swarmly\nComment=Discord status for your editor\nExec=${exec}\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n`);
+        startDetached(cmd);
+        return "autostart entry";
+      }
+      fs.rmSync(this.autostart, { force: true });
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       fs.writeFileSync(
         this.file,
@@ -198,38 +251,46 @@ WantedBy=default.target
       execFileSync("systemctl", ["--user", "daemon-reload"]);
       execFileSync("systemctl", ["--user", "enable", "swarmly-discord.service"], { stdio: "ignore" });
       execFileSync("systemctl", ["--user", "restart", "swarmly-discord.service"]);
+      return "systemd user service";
+    },
+    stop() {
+      try {
+        execFileSync("systemctl", ["--user", "stop", "swarmly-discord.service"], { stdio: "ignore", timeout: 10000 });
+      } catch {}
+      if (fs.existsSync(this.autostart)) stopByPid();
     },
     remove() {
+      this.stop();
       try {
-        execFileSync("systemctl", ["--user", "disable", "--now", "swarmly-discord.service"], { stdio: "ignore" });
+        execFileSync("systemctl", ["--user", "disable", "swarmly-discord.service"], { stdio: "ignore", timeout: 10000 });
       } catch {}
       fs.rmSync(this.file, { force: true });
+      fs.rmSync(this.autostart, { force: true });
+      fs.rmSync(this.script, { force: true });
       try {
-        execFileSync("systemctl", ["--user", "daemon-reload"], { stdio: "ignore" });
+        execFileSync("systemctl", ["--user", "daemon-reload"], { stdio: "ignore", timeout: 10000 });
       } catch {}
     },
     installed() {
-      return fs.existsSync(this.file);
+      return fs.existsSync(this.file) || fs.existsSync(this.autostart);
     },
   },
   win32: {
     file: path.join(process.env.APPDATA ?? "", "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "swarmly-discord.vbs"),
-    pidFile: path.join(DATA_DIR, "daemon.pid"),
     install(cmd) {
       this.stop();
       // A hidden-window launcher in the Startup folder; runs at every login.
-      const line = cmd.map((a) => `""${a}""`).join(" ");
-      fs.writeFileSync(
-        this.file,
-        `Set sh = CreateObject("WScript.Shell")\r\nsh.Run "cmd /c ${line} >> ""${LOG_FILE}"" 2>&1", 0, False\r\n`,
-      );
-      spawn("wscript", [this.file], { detached: true, stdio: "ignore" }).unref();
+      // cmd /c "<command>": with the whole command in one pair of quotes, cmd strips only those
+      // and keeps each argument's own quotes. VBScript escapes a quote by doubling it.
+      const command = `cmd /c "${cmd.map((a) => `"${a}"`).join(" ")} >> "${LOG_FILE}" 2>&1"`;
+      fs.mkdirSync(path.dirname(this.file), { recursive: true });
+      fs.writeFileSync(this.file, `Set sh = CreateObject("WScript.Shell")\r\nsh.Run "${command.replace(/"/g, '""')}", 0, False\r\n`);
+      startDetached(cmd);
+      return "Startup folder";
     },
     stop() {
       // The daemon records its pid; stop the running copy before replacing it.
-      try {
-        process.kill(Number(fs.readFileSync(this.pidFile, "utf8")));
-      } catch {}
+      stopByPid();
     },
     remove() {
       this.stop();
@@ -252,11 +313,18 @@ async function setup() {
   console.log(`${bold("Swarmly")} ${dim(`v${PKG.version}`)}\n`);
   await checkRuntime();
   ok(`${isBun ? `Bun ${Bun.version}` : `Node.js ${process.versions.node}`}`);
-  if (t3Installed()) ok("T3 Code found");
-  else warn("T3 Code's data wasn't found. Open T3 Code at least once; the status appears when it's running.");
+  const editors = [...(t3Installed() ? ["T3 Code"] : []), ...installedEditors().map((e) => e.name)];
+  if (editors.length) ok(`Found ${editors.join(", ")}`);
+  else warn("No supported editor found. Open T3 Code, Zed, or VS Code and its forks once; the status appears while one is running.");
   if (await discordRunning()) ok("Discord desktop app is running");
   else warn("Discord desktop app isn't running. Start it; the status appears once it's open (the browser version can't show it).");
 
+  if (DATA_DIR === LEGACY_DIR) {
+    // The old service still writes to the old folder, so stop it before moving the data.
+    services[process.platform]?.stop();
+    moveLegacyData();
+    ok(`Moved your settings to ${DATA_DIR}`);
+  }
   fs.mkdirSync(DATA_DIR, { recursive: true });
   copyApp();
   if (isBun && path.resolve(PKG_DIR) !== path.resolve(APP_DIR)) {
@@ -264,8 +332,8 @@ async function setup() {
     fs.writeFileSync(cli, fs.readFileSync(cli, "utf8").replace(/^#!.*/, "#!/usr/bin/env bun"));
   }
   registerCommand(ok, warn);
-  service().install(serviceCommand());
-  ok(`Starts automatically at login ${dim(`(${process.platform === "darwin" ? "LaunchAgent" : process.platform === "linux" ? "systemd user service" : "Startup folder"})`)}`);
+  const how = service().install(serviceCommand());
+  ok(`Starts automatically at login ${dim(`(${how})`)}`);
 
   const status = await settingsUp(15000);
   if (!status) fail(`It didn't start. See the log: ${LOG_FILE}`);
@@ -286,7 +354,7 @@ async function status() {
   if (!s) return console.log(`Status: ${red("not running")}`);
   console.log(`Settings:  ${SETTINGS_URL}`);
   console.log(`Discord:   ${s.discord.connected ? green(`connected as ${s.discord.user?.username}`) : yellow(s.discord.error ?? "not connected")}`);
-  console.log(`T3 Code:   ${s.t3.running ? green(`${s.t3.channel} open`) : dim("not open")}`);
+  console.log(`Editor:    ${s.app?.running ? green([s.app.name, s.app.project].filter(Boolean).join(" · ")) : dim("none open")}`);
   if (s.activity) console.log(`Showing:   ${[s.activity.name, s.activity.details, s.activity.state].filter(Boolean).join(" · ")}`);
   const lb = s.leaderboard;
   if (lb?.joined && lb.me?.ranks?.week) console.log(`Leaderboard: #${lb.me.ranks.week.rank} this week`);

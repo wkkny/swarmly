@@ -1,0 +1,59 @@
+name: Test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test
+
+  # Install, check and remove the background service the way a user would.
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node bin/cli.mjs setup --no-open
+      - run: node bin/cli.mjs status
+      - name: Login launcher starts the daemon (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vbs = "$env:APPDATA\Microsoft\Windows\Start Menu\Programs\Startup\swarmly-discord.vbs"
+          Get-Content $vbs
+          Stop-Process -Id (Get-Content "$HOME\.swarmly\daemon.pid") -Force
+          Start-Sleep 2
+          Start-Process wscript -ArgumentList "`"$vbs`""
+          $up = $false
+          foreach ($i in 1..30) {
+            Start-Sleep 1
+            try { Invoke-RestMethod http://127.0.0.1:4777/api/status | Out-Null; $up = $true; break } catch {}
+          }
+          if (-not $up) { Get-Content "$HOME\.swarmly\daemon.log"; throw "The Startup launcher didn't start the daemon" }
+          Get-Content "$env:LOCALAPPDATA\Microsoft\WindowsApps\swarmly-discord.cmd"
+          swarmly-discord.cmd status
+      - run: node bin/cli.mjs uninstall
+      - name: Uninstall removed everything
+        shell: bash
+        run: |
+          sleep 2
+          if curl -fsS http://127.0.0.1:4777/api/status >/dev/null 2>&1; then echo "daemon still running"; exit 1; fi
+          ls "$APPDATA/Microsoft/Windows/Start Menu/Programs/Startup/swarmly-discord.vbs" ~/.config/autostart/swarmly-discord.desktop ~/.config/systemd/user/swarmly-discord.service 2>/dev/null && exit 1 || echo "clean"

@@ -2,15 +2,20 @@
 
 # Swarmly
 
-Swarmly is independent and is not affiliated with T3 Code or Discord.
+Swarmly is independent and is not affiliated with any of the editors it supports or with Discord.
 
-Show what you're doing in T3 Code on your Discord profile, and compete on the
+Show what you're coding in T3 Code, Zed, or VS Code and its forks on your Discord profile, and compete on the
 [Swarmly token leaderboard](https://swarmly-app.vercel.app).
 
 > **Playing Swarmly**
 > Working on my-app
 > \#1 on the weekly leaderboard
 > 01:12:34 elapsed
+
+## Supported editors
+
+T3 Code, Zed, and VS Code with its forks: VSCodium, Cursor, Grok Build, Windsurf, Devin, Trae, Kiro, Void and Positron.
+When several are open, Discord shows the one you used most recently.
 
 ## Install
 
@@ -39,6 +44,14 @@ at http://localhost:4777. Then:
 
 Needs Node.js 22.13 or later, or Bun. Works on macOS, Linux and Windows.
 
+| | Starts at login with | `swarmly-discord` command |
+| --- | --- | --- |
+| macOS | LaunchAgent | `~/.local/bin` |
+| Linux | systemd user service, or an autostart entry where systemd isn't available (WSL, some distros) | `~/.local/bin` |
+| Windows | Startup folder | `%LOCALAPPDATA%\Microsoft\WindowsApps` |
+
+On Linux, Discord and editors installed with Flatpak or Snap are detected too.
+
 By default, the second line shows your weekly leaderboard position when a rank is available.
 Swarmly uses the most recently updated top-level thread in a visible project. Simply viewing
 another thread may not change your status. Archived and deleted threads are skipped.
@@ -58,7 +71,7 @@ location alone. On Windows, keep using `npx swarmly-discord`.
 | `swarmly-discord stop` | Stop and remove from login items (keeps settings) |
 | `swarmly-discord uninstall` | Stop and remove the login item and CLI link (keeps settings) |
 | `swarmly-discord status` | Show what's running |
-| `swarmly-discord usage` | Print your T3 Code token totals |
+| `swarmly-discord usage` | Print your editor token totals |
 | `swarmly-discord open` | Open the settings page |
 
 From the checkout, run `node bin/cli.mjs <command>`. To update, run `git pull --ff-only` and then `node bin/cli.mjs`. With a package runner, prefix with `npx`, `bunx`, `pnpm dlx` or `yarn dlx`. To update, run `npx swarmly-discord@latest`.
@@ -67,25 +80,25 @@ From the checkout, run `node bin/cli.mjs <command>`. To update, run `git pull --
 
 Change the status text, the activity type (Playing, Watching, Listening to, Competing in) and
 name, hide projects, toggle the Stable or Nightly icon and timer, and add a button. A live preview
-shows the Discord card and member list. Text can use `{project}`, `{channel}`,
+shows the Discord card and member list. Text can use `{project}`, `{app}` (the editor's name), `{channel}`,
 `{version}`, and once you've joined the leaderboard `{rank}`, `{tokens}`, `{rankToday}`,
 `{tokensToday}`, `{rankAll}` and `{tokensAll}`.
 
 ## Token leaderboard
 
-Ranks people by tokens used through T3 Code: every Claude and Codex model call, including cached
+Ranks people by tokens used through T3 Code and the Claude Code and Codex extensions for VS Code and its forks, which use the same extensions: every Claude and Codex model call, including cached
 input. Counts come from the providers' logs on your computer (`~/.claude/projects` and
-`~/.codex/sessions`), filtered to T3 Code sessions. Daily token and call counts by provider and model are uploaded
+`~/.codex/sessions`), filtered to those apps' sessions. Zed's built-in agents don't label their logs, so Zed usage isn't counted yet. Daily token and call counts by provider and model are uploaded
 every 5 minutes. Prompts and code stay local. **Leave and delete my data** on the settings page removes
-your account and totals. Cursor and OpenCode don't log usage locally, so they aren't counted.
+your account and totals. Cursor's own built-in AI and OpenCode don't log usage locally, so they aren't counted.
 
 In Discord, `/leaderboard` shows the top 10 once the Discord app for Swarmly is added to your account or server.
 
 ## Privacy
 
-- Reads T3 Code metadata in read-only mode. No macOS Automation permission is needed. Discord receives your configured activity, including the project name by default.
+- Reads T3 Code metadata, the process list, and each supported editor's workspace history in read-only mode. When several editors are open, Discord shows the one you used most recently. No macOS Automation or Accessibility permission is needed. Discord receives your configured activity, including the project name by default.
 - The settings page only listens on `127.0.0.1`.
-- Automatic log scanning starts only after you join the public leaderboard. The manual `usage` command runs locally without uploading. Your Discord identity and ranking are public when you join. Your settings, token and caches are in `~/.t3code-discord`.
+- Automatic log scanning starts only after you join the public leaderboard. The manual `usage` command runs locally without uploading. Your Discord identity and ranking are public when you join. Your settings, token and caches are in `~/.swarmly`.
 
 ## Repository layout
 

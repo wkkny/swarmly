@@ -7,368 +7,513 @@
 <link rel="icon" type="image/png" href="/bee.png" />
 <style>
   :root {
-    --bg: #111214;
-    --panel: #1a1b1e;
-    --panel-2: #222327;
-    --line: #2c2d32;
+    --bg: #0e0f11;
+    --panel: #16171a;
+    --raised: #1e1f23;
+    --field: #0f1012;
+    --line: #25262b;
+    --line-2: #34353c;
     --text: #ececf1;
-    --muted: #9a9ba3;
-    --faint: #6d6e76;
+    --muted: #9fa0a8;
+    --faint: #6c6d76;
     --accent: #5865f2;
+    --honey: #f5b830;
     --green: #23a55a;
     --warn: #f0b232;
     --danger: #f23f43;
-    --radius: 12px;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--bg); color: var(--text); }
-  body {
-    font: 14px/1.45 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    -webkit-font-smoothing: antialiased;
-  }
-  main {
-    max-width: 1040px;
-    margin: 0 auto;
-    padding: 40px 28px 64px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 420px;
-    gap: 32px;
-    align-items: start;
-  }
-  @media (max-width: 860px) {
-    main { grid-template-columns: 1fr; }
-    aside { order: -1; position: static !important; }
-  }
-  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 14px; }
-  header img { width: 40px; height: 40px; border-radius: 10px; }
-  h1 { font-size: 20px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
-  header p { margin: 2px 0 0; color: var(--muted); }
-  .master { margin-left: auto; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: var(--bg); color: var(--text); }
+  body { font: 13.5px/1.45 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; }
+  a { color: #8c95ff; text-decoration: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .i { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .i.fill { fill: currentColor; stroke: none; }
+  .kicker .i { width: 13px; height: 13px; color: var(--faint); }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes ping { from { transform: scale(1); opacity: 0.55; } to { transform: scale(2.8); opacity: 0; } }
+  .spinning .i { animation: spin 650ms linear infinite; }
 
-  section {
-    background: var(--panel);
-    border: 1px solid var(--line);
-    border-radius: var(--radius);
-    padding: 20px;
-    margin-bottom: 16px;
-  }
-  section h2 { font-size: 13px; font-weight: 600; margin: 0 0 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .field + .field { margin-top: 16px; }
-  label.title { display: block; font-weight: 550; margin-bottom: 6px; }
-  .hint { color: var(--faint); font-size: 12.5px; margin-top: 6px; }
-  input[type="text"], input[type="url"], select {
-    width: 100%;
-    background: var(--bg);
-    color: var(--text);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 9px 11px;
-    font: inherit;
-    outline: none;
-    transition: border-color 120ms ease;
-  }
-  input:focus-visible, select:focus-visible { border-color: var(--accent); }
-  input::placeholder { color: var(--faint); }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  /* press feedback for everything pressable */
+  .press { transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease; }
+  .press:active:not(:disabled) { transform: scale(0.97); }
 
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .chip {
-    font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
-    background: var(--panel-2);
-    color: var(--muted);
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: 3px 7px;
-    cursor: pointer;
-    transition: color 120ms ease, border-color 120ms ease;
-  }
-  .chip:hover { color: var(--text); border-color: #45464d; }
-  .chip:active { transform: scale(0.97); }
+  /* Content-sized and centered: no stretched empty panels on tall screens. */
+  .app { height: 100dvh; max-width: 1060px; margin: 0 auto; padding: 0 20px 16px; display: flex; flex-direction: column; justify-content: center; }
+  .app > .bar { flex: none; }
 
-  .switch { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .switch + .switch, .switch + .field, .field + .switch { margin-top: 16px; }
-  .switch .label { font-weight: 550; }
-  .switch .sub { color: var(--faint); font-size: 12.5px; }
-  .toggle { position: relative; width: 40px; height: 24px; flex: none; }
-  .toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
-  .toggle span {
-    position: absolute; inset: 0; border-radius: 99px; background: #4e5058; pointer-events: none;
-    transition: background-color 160ms ease;
-  }
-  .toggle span::after {
-    content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%;
-    background: #fff; transition: transform 160ms cubic-bezier(0.3, 0.7, 0.4, 1);
-  }
-  .toggle input:checked + span { background: var(--green); }
-  .toggle input:checked + span::after { transform: translateX(16px); }
-  .toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* top bar */
+  .bar { display: flex; align-items: center; gap: 10px; height: 56px; }
+  .bar img { width: 26px; height: 26px; border-radius: 7px; }
+  .bar h1 { font-size: 15px; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 560; padding: 2px 9px 2px 7px; border-radius: 99px; background: var(--raised); color: var(--muted); border: 1px solid var(--line); }
+  .pill { transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease; }
+  .pill .dot { position: relative; }
+  .pill.live .dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--green); animation: ping 2.4s var(--ease-out) infinite; }
+  .pill.live { color: #7ee2a8; background: #14281d; border-color: #1f4630; }
+  .pill.warn { color: #f5cd73; background: #2a2312; border-color: #4a3b17; }
+  .pill.bad { color: #ff8f91; background: #2c1517; border-color: #522226; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--faint); }
+  .live .dot, .dot.ok { background: var(--green); }
+  .warn .dot, .dot.warn { background: var(--warn); }
+  .bad .dot, .dot.bad { background: var(--danger); }
+  .master { margin-left: auto; display: flex; align-items: center; gap: 10px; font-weight: 560; cursor: pointer; color: var(--muted); }
 
-  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 3px; gap: 2px; }
-  .seg label { position: relative; }
-  .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-  .seg span { display: block; padding: 6px 12px; border-radius: 6px; color: var(--muted); font-weight: 500; pointer-events: none; transition: background-color 120ms ease, color 120ms ease; }
-  .seg input:checked + span { background: var(--panel-2); color: var(--text); }
-  .seg input:focus-visible + span { outline: 2px solid var(--accent); }
-
-  .projects { display: flex; flex-wrap: wrap; gap: 8px; }
-  .projects label {
-    display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px;
-    border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; user-select: none;
-  }
-  .projects input { accent-color: var(--accent); margin: 0; }
-  .projects label:has(input:checked) { border-color: #4a4d8f; background: #1c1d33; }
-  .empty { color: var(--faint); }
+  /* layout */
+  .grid { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 16px; align-items: start; }
+  .grid > * { max-height: 100%; }
+  .col { min-height: 0; display: flex; flex-direction: column; gap: 12px; overflow: auto; scrollbar-width: none; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .kicker { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 650; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; margin: 0; }
 
   /* preview */
-  aside { position: sticky; top: 24px; }
-  .preview-label { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin: 0 0 10px; }
-  /* Sizes match Discord's profile "Current activity" card at 100% zoom. */
-  .card {
-    background: #232428;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    padding: 12px 12px 20px;
-  }
-  .card .kind { font-size: 12px; line-height: 16px; font-weight: 600; color: #dbdee1; margin-bottom: 16px; }
-  .card .body { display: flex; gap: 18px; align-items: center; padding-left: 8px; }
-  .card .art { width: 84px; height: 84px; border-radius: 10px; flex: none; object-fit: cover; background: #36373d; }
-  .card .art.none { display: grid; place-items: center; color: var(--faint); font-size: 12px; }
+  .preview { padding: 12px; }
+  .card { background: #232428; border-radius: 10px; padding: 10px 10px 14px; margin-top: 8px; }
+  .card .kind { font-size: 12px; font-weight: 600; color: #dbdee1; margin-bottom: 10px; }
+  .card .body { display: flex; gap: 14px; align-items: center; padding-left: 4px; }
+  .card .art { width: 64px; height: 64px; border-radius: 9px; flex: none; object-fit: cover; background: #36373d; }
   .card .text { min-width: 0; }
-  .card .name { font-weight: 600; font-size: 16px; line-height: 20px; }
+  .card .name { font-weight: 600; font-size: 15px; line-height: 19px; }
   .card .line { color: #dbdee1; font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
-  .card .time { color: var(--green); font: 600 12px/16px ui-monospace, SFMono-Regular, Menlo, monospace; margin-top: 4px; display: flex; gap: 6px; align-items: center; font-variant-numeric: tabular-nums; }
-  .card .time svg { width: 14px; height: 14px; }
-  .card .btn {
-    display: block; text-align: center; margin-top: 16px; padding: 7px; border-radius: 8px;
-    background: #4e5058; color: #fff; font-size: 14px; font-weight: 550; text-decoration: none;
-  }
-  .card.off { display: grid; place-items: center; min-height: 120px; color: var(--faint); text-align: center; padding: 24px; }
-
-  /* member list row */
-  .member { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 6px 8px; border-radius: 8px; background: #1e1f22; border: 1px solid var(--line); }
-  .member .av { width: 32px; height: 32px; border-radius: 50%; background: #36373d; flex: none; object-fit: cover; }
-  .member .who { font-size: 15px; font-weight: 500; line-height: 18px; }
-  .member .act { font-size: 12px; line-height: 16px; color: var(--muted); display: flex; gap: 4px; align-items: center; min-width: 0; }
-  .member .act span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .time { color: var(--green); font: 600 12px/16px var(--mono); margin-top: 3px; display: flex; gap: 5px; align-items: center; font-variant-numeric: tabular-nums; }
+  .card .btn { display: block; text-align: center; margin-top: 12px; padding: 6px; border-radius: 7px; background: #4e5058; color: #fff; font-weight: 550; }
+  .card.off { display: grid; place-items: center; min-height: 102px; color: var(--muted); text-align: center; padding: 16px; }
+  .card.off b { display: block; color: var(--text); font-weight: 600; }
+  .member { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 5px 8px; border-radius: 8px; background: #1b1c1f; }
+  .member .av { width: 28px; height: 28px; border-radius: 50%; background: #36373d; flex: none; object-fit: cover; }
+  .member .who { font-size: 14px; font-weight: 500; line-height: 17px; }
+  .member .act { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .member .act b { font-weight: 600; color: #dbdee1; }
-  .sublabel { font-size: 12px; color: var(--faint); margin-top: 14px; }
+  .checks { display: grid; gap: 3px; margin-top: 10px; padding: 0 2px; }
+  .check { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12.5px; min-width: 0; }
+  .check span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .check b { color: var(--text); font-weight: 550; }
 
-  .status { margin-top: 16px; display: grid; gap: 8px; }
-  .stat { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; background: var(--faint); }
-  .dot.ok { background: var(--green); }
-  .dot.warn { background: var(--warn); }
-  .dot.bad { background: var(--danger); }
-  .stat img { width: 20px; height: 20px; border-radius: 50%; }
-  .stat b { color: var(--text); font-weight: 550; }
+  /* leaderboard */
+  .lb { padding: 12px; }
+  .lb-head { display: flex; align-items: center; justify-content: space-between; }
+  .lb-rank { display: flex; align-items: baseline; gap: 8px; margin: 8px 0 10px; }
+  .lb-rank .big { font: 700 30px/1 ui-sans-serif, -apple-system, sans-serif; letter-spacing: -0.02em; color: var(--honey); font-variant-numeric: tabular-nums; }
+  .lb-rank .of { color: var(--muted); }
+  .lb-stats { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 8px; }
+  .lb-stat { padding: 6px 9px; min-width: 0; }
+  .lb-stat + .lb-stat { border-left: 1px solid var(--line); }
+  .lb-stat .k { color: var(--faint); font-size: 11px; }
+  .lb-stat .v { font: 600 13px var(--mono); font-variant-numeric: tabular-nums; }
+  .lb-stat .v small { color: var(--faint); font-weight: 400; font-size: 11px; margin-left: 4px; }
+  .lb-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; color: var(--faint); font-size: 12px; gap: 8px; }
+  .lb p { margin: 6px 0 10px; color: var(--muted); }
 
-  .btn-primary, .btn-quiet {
-    font: inherit; font-weight: 550; border-radius: 8px; padding: 8px 14px; cursor: pointer;
-    transition: background-color 120ms ease, transform 100ms ease;
+  /* form */
+  .form { min-height: 0; overflow: auto; padding: 4px 18px 14px; scrollbar-width: thin; }
+  .group { padding-top: 12px; }
+  .group + .group { margin-top: 4px; border-top: 1px solid var(--line); }
+  .row { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px; align-items: center; min-height: 40px; padding: 4px 0; }
+  .rl { color: var(--muted); font-weight: 520; }
+  .rc { min-width: 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .rc > .grow { flex: 1; min-width: 0; }
+  .note { color: var(--faint); font-size: 12px; }
+  .error { color: #ff8f91; font-size: 12px; flex-basis: 100%; }
+
+  input[type="text"], input[type="url"] {
+    width: 100%; height: 32px; background: var(--field); color: var(--text); border: 1px solid var(--line);
+    border-radius: 7px; padding: 0 10px; font: inherit; outline: none; transition: border-color 150ms ease, box-shadow 150ms ease;
   }
-  .btn-primary { background: var(--accent); color: #fff; border: 0; }
-  .btn-primary:hover { background: #4752c4; }
-  .btn-quiet { background: transparent; color: var(--muted); border: 1px solid var(--line); }
-  .btn-quiet:hover { color: var(--text); }
-  .btn-primary:active, .btn-quiet:active { transform: scale(0.97); }
-  .btn-primary:disabled { opacity: 0.6; cursor: default; }
-  .lb-me { display: flex; align-items: center; gap: 12px; }
-  .lb-me img { width: 36px; height: 36px; border-radius: 50%; }
-  .lb-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0; }
-  .lb-stat { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
-  .lb-stat .k { color: var(--faint); font-size: 12px; }
-  .lb-stat .v { font: 600 16px ui-monospace, SFMono-Regular, Menlo, monospace; font-variant-numeric: tabular-nums; }
-  .lb-stat .v small { color: var(--muted); font-weight: 500; font-size: 12px; margin-left: 4px; }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .saved { color: var(--faint); font-size: 12.5px; min-height: 18px; margin-top: 12px; transition: opacity 200ms ease; }
-  .reset { background: none; border: 0; color: var(--muted); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0; }
-  .reset:hover { color: var(--text); }
+  input:focus-visible { border-color: var(--accent); box-shadow: 0 0 0 3px #5865f22e; outline: none; }
+  input[aria-invalid="true"] { border-color: var(--danger); }
+  input::placeholder { color: var(--faint); }
+  .pair { display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; width: 100%; }
+
+  /* text field with insert menu */
+  .tf { position: relative; flex: 1; min-width: 0; }
+  .tf input { padding-right: 34px; }
+  .add {
+    position: absolute; right: 3px; top: 3px; width: 26px; height: 26px; border-radius: 5px; border: 0; background: transparent;
+    color: var(--faint); cursor: pointer; display: grid; place-items: center;
+  }
+  .add[aria-expanded="true"] { background: var(--raised); color: var(--text); }
+  body > .menu { display: none; }
+  .menu {
+    position: absolute; right: 0; top: calc(100% + 4px); z-index: 10; min-width: 210px; padding: 4px;
+    background: #1f2024; border: 1px solid var(--line-2); border-radius: 9px; box-shadow: 0 10px 30px #000a;
+    transform-origin: top right; opacity: 0; transform: scale(0.97) translateY(-2px); pointer-events: none;
+    transition: opacity 120ms ease, transform 120ms var(--ease-out);
+  }
+  .menu.open { opacity: 1; transform: none; pointer-events: auto; transition-duration: 160ms; }
+  .menu .i { color: var(--faint); margin-right: 8px; }
+  .menu span { display: flex; align-items: center; }
+  .menu button {
+    width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 6px 8px; border: 0; border-radius: 5px;
+    background: none; text-align: left; cursor: pointer;
+  }
+  .menu button:focus-visible { outline: none; background: var(--raised); }
+  .menu code { font: 11.5px var(--mono); color: var(--faint); }
+
+  /* toggle */
+  .toggle { position: relative; width: 34px; height: 20px; flex: none; }
+  .toggle input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .toggle span { position: absolute; inset: 0; border-radius: 99px; background: #45474e; pointer-events: none; transition: background-color 180ms ease; }
+  .toggle span::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 180ms var(--ease-out); }
+  .toggle input:checked + span { background: var(--green); }
+  .toggle input:checked + span::after { transform: translateX(14px); }
+  .toggle input:active + span::after { transform: scaleX(1.18); transform-origin: left; }
+  .toggle input:checked:active + span::after { transform: translateX(14px) scaleX(1.18); transform-origin: right; }
+  .toggle input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* segmented */
+  .seg { display: inline-flex; flex-wrap: wrap; background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; }
+  .seg label { position: relative; }
+  .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .seg span { display: block; padding: 4px 10px; border-radius: 6px; color: var(--muted); font-weight: 520; white-space: nowrap; pointer-events: none; transition: background-color 150ms ease, color 150ms ease; }
+  .seg input:checked + span { background: var(--raised); color: var(--text); box-shadow: 0 1px 2px #0007; }
+  .seg input:focus-visible + span { outline: 2px solid var(--accent); }
+
+  .projects { display: flex; flex-wrap: wrap; gap: 6px; }
+  .projects label {
+    position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px;
+    border: 1px solid var(--line); background: var(--field); cursor: pointer; user-select: none; color: var(--muted);
+    transition: transform 160ms var(--ease-out), border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+  .projects label:active { transform: scale(0.97); }
+  .projects input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .projects label:has(input:checked) { border-color: #6b2a2d; background: #2a1517; color: #ffb1b2; }
+  .projects label:has(input:checked)::before { content: "×"; margin-right: -2px; }
+  .projects label:has(input:focus-visible) { outline: 2px solid var(--accent); }
+
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12px; }
+
+  /* buttons */
+  .btn, .link { border-radius: 7px; cursor: pointer; font-weight: 560; display: inline-flex; align-items: center; gap: 6px; }
+  .btn { padding: 6px 12px; border: 1px solid var(--line-2); background: transparent; }
+  .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+  .btn.danger { background: var(--danger); border-color: transparent; color: #fff; }
+  .link { background: none; border: 0; padding: 0; color: var(--faint); font-weight: 500; }
+  .btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; background: var(--raised); color: var(--text); }
+  .btn.sm svg { width: 13px; height: 13px; flex: none; }
+  .btn.warn-outline { background: transparent; border-color: #5a2629; color: #ff8f91; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  /* Navigation is a link, not a button. */
+  .ext .i { width: 12px; height: 12px; vertical-align: -1px; margin-left: 2px; transition: transform 160ms var(--ease-out); }
+  .ext { color: #8c95ff; font-weight: 520; font-size: 12.5px; text-decoration: underline; text-decoration-color: #8c95ff55; text-underline-offset: 3px; transition: color 150ms ease, text-decoration-color 150ms ease; }
+  button:disabled { opacity: 0.6; cursor: default; }
+  .confirm { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid #522226; background: #221315; color: #ffc9ca; font-size: 12.5px; }
+  .confirm span { flex-basis: 100%; }
+  .confirm, #timerFromField, #iconTextField { transition: opacity 200ms ease, transform 220ms var(--ease-out); }
+  @starting-style {
+    .confirm { opacity: 0; transform: translateY(-4px); }
+    #timerFromField, #iconTextField { opacity: 0; transform: translateX(-6px); }
+  }
+  .confirm .btn { height: 28px; padding: 0 12px; font-size: 12.5px; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .add:hover, .link:hover { color: var(--text); }
+    .link.red:hover { color: #ff8f91; }
+    .menu button:hover { background: var(--raised); }
+    .seg label:hover span { color: var(--text); }
+    .projects label:hover { color: var(--text); border-color: var(--line-2); }
+    .btn:hover { background: var(--raised); }
+    .btn.sm:hover { background: var(--line-2); }
+    .ext:hover { color: #b3b9ff; text-decoration-color: currentColor; }
+    .ext:hover .i { transform: translate(1px, -1px); }
+    .btn.warn-outline:hover { background: #2c1517; border-color: #7a2f33; }
+    .btn.primary:hover { background: #4752c4; }
+    .btn.danger:hover { background: #d1363a; }
+    input[type="text"]:hover, input[type="url"]:hover { border-color: var(--line-2); }
+  }
+
+  /* toast: Sonner-style, enters slower than it leaves */
+  .toast {
+    position: fixed; left: 50%; bottom: 16px; translate: -50% 0; transform: translateY(calc(100% + 16px)); opacity: 0; pointer-events: none;
+    background: #26272b; border: 1px solid var(--line-2); padding: 7px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 550;
+    box-shadow: 0 8px 24px #0009; transition: transform 200ms var(--ease-out), opacity 200ms ease;
+  }
+  .toast.show { transform: none; opacity: 1; transition: transform 400ms ease, opacity 400ms ease; }
+  .toast { display: flex; align-items: center; gap: 7px; }
+  .toast .i { color: var(--green); }
+  .toast.err { border-color: #6b2a2d; color: #ffb1b2; }
+  .toast.err .i { color: var(--danger); }
+
+  @media (max-width: 820px) {
+    .app { padding: 0 12px 12px; }
+    .app { justify-content: flex-start; }
+    .grid { flex: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
+    .col { overflow: visible; flex-direction: row; gap: 10px; }
+    .col > * { flex: 1; min-width: 0; }
+    .member, .checks { display: none; }
+    .row { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 0; }
+    .bar h1 { display: none; }
+  }
+  @media (max-width: 560px) {
+    .col { flex-direction: column; }
+    .lb-stats, .lb-foot { display: none; }
+    .lb-rank { margin: 4px 0 0; }
+    .lb-rank .big { font-size: 22px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .press:active, .projects label:active { transform: none; }
+    .menu, .menu.open, .toast, .toast.show, .confirm, #timerFromField, #iconTextField { transform: none; }
+    .pill.live .dot::after { animation: none; }
+    .spinning .i { animation-duration: 1.6s; }
+    .toggle input:active + span::after { transform: none; }
+    .toggle input:checked:active + span::after { transform: translateX(14px); }
+  }
 </style>
 </head>
 <body>
-<main>
-  <header>
-    <img id="logo" src="/bee.png" alt="" />
-    <div>
-      <h1>Swarmly</h1>
-      <p>What your Discord profile shows while T3 Code is open.</p>
-    </div>
-    <div class="switch master">
-      <div class="label">Show on Discord</div>
-      <div class="toggle"><input type="checkbox" id="enabled" aria-label="Show on Discord" /><span></span></div>
-    </div>
+<div class="app">
+  <header class="bar">
+    <img src="/bee.png" alt="" />
+    <h1>Swarmly</h1>
+    <span class="pill" id="pill"><span class="dot"></span><span id="pillText">Connecting…</span></span>
+    <label class="master">Show on Discord <span class="toggle"><input type="checkbox" id="enabled" /><span></span></span></label>
   </header>
 
-  <div>
-    <section>
-      <h2>Activity</h2>
-      <div class="field">
-        <label class="title">Shown as</label>
-        <div class="seg" role="radiogroup" aria-label="Activity type">
-          <label><input type="radio" name="verb" value="playing" /><span>Playing</span></label>
-          <label><input type="radio" name="verb" value="watching" /><span>Watching</span></label>
-          <label><input type="radio" name="verb" value="listening" /><span>Listening to</span></label>
-          <label><input type="radio" name="verb" value="competing" /><span>Competing in</span></label>
-        </div>
-        <div class="hint">Discord only allows these four. A custom word like "Coding" isn't possible, but the name below can be anything.</div>
+  <div class="grid">
+    <aside class="col">
+      <div class="panel preview">
+        <p class="kicker"><span data-icon="eye"></span>Preview</p>
+        <div id="card" class="card off">Loading…</div>
+        <div class="member" id="member" hidden></div>
+        <div class="checks" id="checks"></div>
       </div>
-      <div class="field">
-        <label class="title" for="name">Name</label>
-        <input type="text" id="name" maxlength="128" placeholder="Swarmly" />
-        <div class="chips" data-for="name"></div>
-      </div>
-      <div class="field">
-        <label class="title">In the member list, show</label>
-        <div class="seg" role="radiogroup" aria-label="Member list text">
-          <label><input type="radio" name="memberList" value="name" /><span>Name</span></label>
-          <label><input type="radio" name="memberList" value="details" /><span>First line</span></label>
-          <label><input type="radio" name="memberList" value="state" /><span>Second line</span></label>
-        </div>
-      </div>
-    </section>
+      <div class="panel lb" id="lbBody"></div>
+    </aside>
 
-    <section>
-      <h2>Text</h2>
-      <div class="field">
-        <label class="title" for="details">First line</label>
-        <input type="text" id="details" maxlength="128" placeholder="Working on {project}" />
-        <div class="chips" data-for="details"></div>
-      </div>
-      <div class="field">
-        <label class="title" for="state">Second line</label>
-        <input type="text" id="state" maxlength="128" placeholder="Leave empty to hide" />
-        <div class="chips" data-for="state"></div>
-        <div class="hint">A line is hidden when a name it uses isn't available, such as {project} with no project open.</div>
-      </div>
-    </section>
-
-    <section>
-      <h2>Project</h2>
-      <div class="field">
-        <label class="title">Project on Discord</label>
-        <div class="seg" role="radiogroup">
-          <label><input type="radio" name="noProject" value="last" /><span>Latest project</span></label>
-          <label><input type="radio" name="noProject" value="hide" /><span>Show no project</span></label>
+    <main class="panel form">
+      <div class="group">
+        <p class="kicker"><span data-icon="message"></span>Status</p>
+        <div class="row">
+          <div class="rl">Activity</div>
+          <div class="rc">
+            <div class="seg" role="radiogroup" aria-label="Activity type">
+              <label><input type="radio" name="verb" value="playing" /><span>Playing</span></label>
+              <label><input type="radio" name="verb" value="competing" /><span>Competing in</span></label>
+              <label><input type="radio" name="verb" value="watching" /><span>Watching</span></label>
+              <label><input type="radio" name="verb" value="listening" /><span>Listening to</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <label class="rl" for="name">Name</label>
+          <div class="rc"><input type="text" id="name" maxlength="128" placeholder="Swarmly" /></div>
+        </div>
+        <div class="row">
+          <label class="rl" for="details">First line</label>
+          <div class="rc"><div class="tf"><input type="text" id="details" maxlength="128" placeholder="Working on {project}" /></div></div>
+        </div>
+        <div class="row">
+          <label class="rl" for="state">Second line</label>
+          <div class="rc"><div class="tf"><input type="text" id="state" maxlength="128" placeholder="Empty hides this line" /></div></div>
         </div>
       </div>
-      <div class="field">
-        <label class="title">Never show these projects</label>
-        <div class="projects" id="projects"></div>
-        <div class="hint">Swarmly skips hidden projects. Viewing a thread without updating it may leave the previous project on Discord.</div>
-      </div>
-    </section>
 
-    <section>
-      <h2>Icon and timer</h2>
-      <div class="switch">
-        <div><div class="label">Swarmly icon</div><div class="sub">Show the worker bee on your Discord activity card.</div></div>
-        <div class="toggle"><input type="checkbox" id="showIcon" aria-label="Show icon" /><span></span></div>
-      </div>
-      <div class="field" id="iconTextField">
-        <label class="title" for="iconText">Icon text shown by Discord (optional)</label>
-        <input type="text" id="iconText" maxlength="128" />
-        <div class="chips" data-for="iconText"></div>
-      </div>
-      <div class="switch">
-        <div><div class="label">Elapsed time</div></div>
-        <div class="toggle"><input type="checkbox" id="showTimer" aria-label="Show elapsed time" /><span></span></div>
-      </div>
-      <div class="field" id="timerFromField">
-        <div class="seg" role="radiogroup" aria-label="Count from">
-          <label><input type="radio" name="timerFrom" value="app" /><span>Since T3 Code opened</span></label>
-          <label><input type="radio" name="timerFrom" value="project" /><span>Since switching project</span></label>
+      <div class="group">
+        <p class="kicker"><span data-icon="sliders"></span>Display</p>
+        <div class="row">
+          <div class="rl">Bee icon</div>
+          <div class="rc">
+            <span class="toggle"><input type="checkbox" id="showIcon" aria-label="Show bee icon" /><span></span></span>
+            <div class="tf" id="iconTextField"><input type="text" id="iconText" maxlength="128" placeholder="Hover text (optional)" aria-label="Icon hover text" /></div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="rl">Timer</div>
+          <div class="rc">
+            <span class="toggle"><input type="checkbox" id="showTimer" aria-label="Show elapsed time" /><span></span></span>
+            <div class="seg" id="timerFromField" role="radiogroup" aria-label="Count from">
+              <label><input type="radio" name="timerFrom" value="app" /><span>Since editor opened</span></label>
+              <label><input type="radio" name="timerFrom" value="project" /><span>Since project switch</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="rl">Member list</div>
+          <div class="rc">
+            <div class="seg" role="radiogroup" aria-label="Member list shows">
+              <label><input type="radio" name="memberList" value="name" /><span>Name</span></label>
+              <label><input type="radio" name="memberList" value="details" /><span>First line</span></label>
+              <label><input type="radio" name="memberList" value="state" /><span>Second line</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="row">
+          <div class="rl">Button</div>
+          <div class="rc">
+            <div class="pair">
+              <input type="text" id="buttonLabel" maxlength="32" placeholder="Label" aria-label="Button label" />
+              <input type="url" id="buttonUrl" placeholder="https://…" aria-label="Button link" />
+            </div>
+            <div class="error" id="buttonError" hidden></div>
+          </div>
         </div>
       </div>
-    </section>
 
-    <section>
-      <h2>Button</h2>
-      <div class="row">
-        <div>
-          <label class="title" for="buttonLabel">Label</label>
-          <input type="text" id="buttonLabel" maxlength="32" placeholder="View leaderboard" />
+      <div class="group">
+        <p class="kicker"><span data-icon="shield"></span>Privacy</p>
+        <div class="row">
+          <div class="rl">No active project</div>
+          <div class="rc">
+            <div class="seg" role="radiogroup" aria-label="When no project is active">
+              <label><input type="radio" name="noProject" value="last" /><span>Show the last one</span></label>
+              <label><input type="radio" name="noProject" value="hide" /><span>Show nothing</span></label>
+            </div>
+          </div>
         </div>
-        <div>
-          <label class="title" for="buttonUrl">Link</label>
-          <input type="url" id="buttonUrl" placeholder="https://swarmly-app.vercel.app" />
+        <div class="row">
+          <div class="rl">Never show</div>
+          <div class="rc"><div class="projects" id="projects"></div></div>
         </div>
       </div>
-      <div class="hint">Leave empty for no button. Discord only shows buttons to other people, not on your own profile.</div>
-    </section>
 
-    <section id="lb">
-      <h2>Leaderboard</h2>
-      <div id="lbBody"></div>
-    </section>
-
-    <section>
-      <h2>Privacy</h2>
-      <p><b>Project detection</b> · Swarmly reads local T3 Code metadata in read-only mode. It uses the latest project activity without controlling other apps.</p>
-      <p><b>Discord</b> · Your activity can include the project name. Choose “Show no project” above to leave it out.</p>
-      <p><b>Token tracking</b> · Automatic scans start only when you join the public leaderboard. Swarmly reads local Claude and Codex logs and sends daily token and call counts by provider and model. It never uploads prompts, code or raw logs.</p>
-      <a href="https://github.com/wkkny/swarmly" target="_blank" rel="noopener noreferrer">Inspect the source on GitHub ↗</a>
-    </section>
-
-    <button class="reset" id="reset" type="button">Reset to defaults</button>
+      <div class="foot">
+        <span>Runs locally. Only daily totals upload, after you join.</span>
+        <a class="ext" href="https://github.com/wkkny/swarmly" target="_blank" rel="noopener noreferrer">Source on GitHub<span data-icon="external"></span></a>
+        <button class="btn sm warn-outline press" id="reset" type="button" style="margin-left:auto"><span data-icon="reset"></span>Reset to defaults</button>
+      </div>
+      <div class="confirm" id="resetConfirm" hidden>
+        <span>Reset every setting? Your leaderboard membership is kept.</span>
+        <button class="btn danger press" id="resetYes" type="button"><span data-icon="reset"></span>Reset</button>
+        <button class="btn sm press" id="resetNo" type="button">Cancel</button>
+      </div>
+    </main>
   </div>
+</div>
 
-  <aside>
-    <p class="preview-label">Preview</p>
-    <div id="card"></div>
-    <div id="memberWrap" hidden>
-      <div class="sublabel">Member list</div>
-      <div class="member" id="member"></div>
-    </div>
-    <div class="status" id="status"></div>
-    <div class="saved" id="saved" aria-live="polite"></div>
-  </aside>
-</main>
+<div class="menu" id="menu" role="menu" aria-label="Insert a value"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const VERB = { 0: "Playing", 2: "Listening to", 3: "Watching", 5: "Competing in" };
-const VARS = ["{project}", "{channel}", "{version}", "{rank}", "{tokens}", "{tokensToday}"];
+const INSERTS = [
+  ["Project", "{project}", "folder"],
+  ["Editor", "{app}", "code"],
+  ["Weekly rank", "{rank}", "trophy"],
+  ["7-day tokens", "{tokens}", "zap"],
+  ["Today's tokens", "{tokensToday}", "sun"],
+];
 let data = null;
 let dirty = false;
 let savedForm = {};
 let saving = Promise.resolve();
 let saveTimer;
+let toastTimer;
+
+// Lucide icons (ISC licence), inlined.
+const ICONS = {
+  eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  sliders: '<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/>',
+  shield: '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>',
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  external: '<path d="M7 7h10v10M7 17 17 7"/>',
+  refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>',
+  leave: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+  trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/>',
+  copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+  plus: '<path d="M5 12h14M12 5v14"/>',
+  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+  zap: '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  discord: '<path d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.86-.6 1.25a18.3 18.3 0 0 0-5.49 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.7 19.7 0 0 0-4.88 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 6 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.3 1.23-1.99a.08.08 0 0 0-.04-.1 13.1 13.1 0 0 1-1.87-.9.08.08 0 0 1 0-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.8 8.18 1.8 12.06 0a.07.07 0 0 1 .08.01l.37.3a.08.08 0 0 1 0 .12c-.6.35-1.22.65-1.88.9a.08.08 0 0 0-.04.1c.36.7.78 1.36 1.23 1.99a.08.08 0 0 0 .08.03 19.8 19.8 0 0 0 6-3.03.08.08 0 0 0 .03-.05c.5-5.18-.84-9.68-3.55-13.66a.06.06 0 0 0-.03-.03zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.33-.96 2.42-2.16 2.42zm7.97 0c-1.18 0-2.15-1.09-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.33-.95 2.42-2.16 2.42z"/>',
+};
+const icon = (name) => `<svg class="i${name === "discord" ? " fill" : ""}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+document.querySelectorAll("[data-icon]").forEach((el) => (el.outerHTML = icon(el.dataset.icon)));
+
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+// Blur-crossfade an element's new content in, so a swap reads as one change.
+function morph(el) {
+  if (!el.animate) return;
+  el.animate(
+    reduceMotion.matches ? [{ opacity: 0.5 }, { opacity: 1 }] : [{ opacity: 0.4, filter: "blur(3px)", transform: "scale(0.985)" }, { opacity: 1, filter: "blur(0)", transform: "none" }],
+    { duration: 260, easing: "cubic-bezier(0.23, 1, 0.32, 1)" },
+  );
+}
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
-document.querySelectorAll(".chips").forEach((box) => {
-  for (const v of VARS) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "chip";
-    b.textContent = v;
-    b.addEventListener("click", () => {
-      const input = $(box.dataset.for);
-      const { selectionStart: s = input.value.length, selectionEnd: e = input.value.length } = input;
-      input.value = input.value.slice(0, s) + v + input.value.slice(e);
-      input.focus();
-      input.setSelectionRange(s + v.length, s + v.length);
-      queueSave();
-    });
-    box.appendChild(b);
+// ---------- insert menu ----------
+const menu = $("menu");
+let menuFor = null;
+menu.innerHTML = INSERTS.map(([label, token, ic]) => `<button type="button" role="menuitem" data-token="${token}"><span>${icon(ic)}${label}</span><code>${token}</code></button>`).join("");
+document.querySelectorAll(".tf").forEach((tf) => {
+  const input = tf.querySelector("input");
+  tf.insertAdjacentHTML("beforeend", `<button type="button" class="add press" aria-haspopup="menu" aria-expanded="false" aria-label="Insert a value" title="Insert a value">${icon("plus")}</button>`);
+  tf.querySelector(".add").addEventListener("click", (e) => {
+    e.stopPropagation();
+    menuFor === input ? closeMenu() : openMenu(input, tf);
+  });
+});
+function openMenu(input, tf) {
+  closeMenu();
+  menuFor = input;
+  tf.appendChild(menu);
+  tf.querySelector(".add").setAttribute("aria-expanded", "true");
+  requestAnimationFrame(() => menu.classList.add("open"));
+  menu.querySelector("button").focus({ preventScroll: true });
+}
+function closeMenu(refocus) {
+  if (!menuFor) return;
+  menu.classList.remove("open");
+  menuFor.parentElement.querySelector(".add").setAttribute("aria-expanded", "false");
+  if (refocus) menuFor.focus();
+  menuFor = null;
+}
+menu.addEventListener("click", (e) => {
+  const item = e.target.closest("[data-token]");
+  if (!item || !menuFor) return;
+  e.stopPropagation();
+  const input = menuFor;
+  const s = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? input.value.length;
+  const before = input.value.slice(0, s);
+  const text = (before && !/\s$/.test(before) ? " " : "") + item.dataset.token;
+  input.value = before + text + input.value.slice(end);
+  closeMenu();
+  input.focus();
+  input.setSelectionRange(s + text.length, s + text.length);
+  queueSave();
+});
+menu.addEventListener("keydown", (e) => {
+  const items = [...menu.querySelectorAll("button")];
+  const i = items.indexOf(document.activeElement);
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
   }
 });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(true); });
+document.addEventListener("click", (e) => { if (!menu.contains(e.target)) closeMenu(); });
+
+// ---------- form ----------
+function radio(name) {
+  return document.querySelector(`input[name="${name}"]:checked`)?.value;
+}
 
 function readForm() {
   return {
     enabled: $("enabled").checked,
-    verb: document.querySelector('input[name="verb"]:checked')?.value,
+    verb: radio("verb"),
     name: $("name").value,
-    memberList: document.querySelector('input[name="memberList"]:checked')?.value,
+    memberList: radio("memberList"),
     details: $("details").value,
     state: $("state").value,
-    noProject: document.querySelector('input[name="noProject"]:checked')?.value,
+    noProject: radio("noProject"),
     hiddenProjects: [...document.querySelectorAll("#projects input:checked")].map((i) => i.value),
     showIcon: $("showIcon").checked,
     iconText: $("iconText").value,
     showTimer: $("showTimer").checked,
-    timerFrom: document.querySelector('input[name="timerFrom"]:checked')?.value,
+    timerFrom: radio("timerFrom"),
     buttonLabel: $("buttonLabel").value,
     buttonUrl: $("buttonUrl").value,
   };
@@ -379,23 +524,31 @@ function fillForm(s, projects) {
   for (const k of ["name", "details", "state", "iconText", "buttonLabel", "buttonUrl"]) $(k).value = s[k];
   $("showIcon").checked = s.showIcon;
   $("showTimer").checked = s.showTimer;
-  document.querySelector(`input[name="verb"][value="${s.verb}"]`).checked = true;
-  document.querySelector(`input[name="memberList"][value="${s.memberList}"]`).checked = true;
-  document.querySelector(`input[name="noProject"][value="${s.noProject}"]`).checked = true;
-  document.querySelector(`input[name="timerFrom"][value="${s.timerFrom}"]`).checked = true;
+  for (const k of ["verb", "memberList", "noProject", "timerFrom"]) {
+    const input = document.querySelector(`input[name="${k}"][value="${s[k]}"]`);
+    if (input) input.checked = true;
+  }
   const all = [...new Set([...projects, ...s.hiddenProjects])];
   $("projects").innerHTML = all.length
     ? all.map((p) => `<label><input type="checkbox" value="${esc(p)}" ${s.hiddenProjects.includes(p) ? "checked" : ""}/>${esc(p)}</label>`).join("")
-    : `<span class="empty">No projects yet.</span>`;
+    : `<span class="note">Projects appear once you open them in an editor.</span>`;
   savedForm = readForm();
-  syncDisabled();
+  syncForm();
 }
 
-function syncDisabled() {
-  $("iconTextField").style.opacity = $("showIcon").checked ? 1 : 0.45;
-  $("timerFromField").style.opacity = $("showTimer").checked ? 1 : 0.45;
+function syncForm() {
+  $("timerFromField").hidden = !$("showTimer").checked;
+  $("iconTextField").hidden = !$("showIcon").checked;
+  const label = $("buttonLabel").value.trim();
+  const url = $("buttonUrl").value.trim();
+  const badUrl = url && !/^https?:\/\/\S+$/.test(url);
+  const msg = badUrl ? "The link must start with https://" : label && !url ? "Add a link to show the button." : !label && url ? "Add a label to show the button." : "";
+  $("buttonError").hidden = !msg;
+  $("buttonError").textContent = msg;
+  $("buttonUrl").setAttribute("aria-invalid", String(!!badUrl));
 }
 
+// ---------- rendering ----------
 function elapsed(start) {
   const s = Math.max(0, Math.floor((Date.now() - start) / 1000));
   const pad = (n) => String(n).padStart(2, "0");
@@ -403,20 +556,34 @@ function elapsed(start) {
   return (h ? `${h}:` : "") + `${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
 }
 
+function renderHeader() {
+  const [cls, text] = !data.settings.enabled ? ["", "Paused"]
+    : !data.discord.connected ? ["bad", "Discord not connected"]
+    : !data.app.running ? ["warn", "Waiting for an editor"]
+    : ["live", "Live on Discord"];
+  $("pill").className = `pill ${cls}`;
+  $("pillText").textContent = text;
+}
+
+let cardKey = "";
 function renderCard() {
-  const a = data?.activity;
+  const a = data.activity;
+  const user = data.discord.user;
+  const key = JSON.stringify([a, user, data.settings.enabled, data.app.running]);
+  if (key === cardKey) return;
+  const changed = cardKey !== "";
+  cardKey = key;
   const card = $("card");
-  if (!data) return;
-  $("memberWrap").hidden = !a;
+  if (changed) requestAnimationFrame(() => morph(card));
+  $("member").hidden = !a;
   if (!a) {
-    const why = !data.settings.enabled ? "Turned off. Nothing shows on Discord." : "T3 Code isn't open, so nothing shows on Discord.";
     card.className = "card off";
-    card.innerHTML = why;
+    card.innerHTML = !data.settings.enabled
+      ? `<div><b>Paused</b>Turn on “Show on Discord” to resume.</div>`
+      : `<div><b>Nothing showing yet</b>Your status appears once you open T3 Code, Zed, or VS Code or a fork like Cursor.</div>`;
     return;
   }
-  const art = a.assets?.large_image?.startsWith("http")
-    ? `<img class="art" src="${esc(a.assets.large_image)}" alt="" title="${esc(a.assets.large_text ?? "")}" />`
-    : a.assets ? `<div class="art none">icon</div>` : "";
+  const art = a.assets?.large_image ? `<img class="art" src="${esc(a.assets.large_image)}" alt="" title="${esc(a.assets.large_text ?? "")}" />` : "";
   card.className = "card";
   card.innerHTML = `
     <div class="kind">${VERB[a.type] ?? "Playing"}</div>
@@ -426,97 +593,121 @@ function renderCard() {
         <div class="name">${esc(a.name)}</div>
         ${a.details ? `<div class="line">${esc(a.details)}</div>` : ""}
         ${a.state ? `<div class="line">${esc(a.state)}</div>` : ""}
-        ${a.timestamps ? `<div class="time"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.97 7.1A4 4 0 0 0 17.2 4.5H6.8a4 4 0 0 0-3.77 2.6L1.2 12.6a3.6 3.6 0 0 0 5.82 3.88L8.5 15h7l1.48 1.48a3.6 3.6 0 0 0 5.82-3.88zM9 11H8v1a1 1 0 1 1-2 0v-1H5a1 1 0 1 1 0-2h1V8a1 1 0 1 1 2 0v1h1a1 1 0 1 1 0 2m6.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m3-3a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"/></svg><span data-start="${a.timestamps.start}">${elapsed(a.timestamps.start)}</span></div>` : ""}
+        ${a.timestamps ? `<div class="time"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.97 7.1A4 4 0 0 0 17.2 4.5H6.8a4 4 0 0 0-3.77 2.6L1.2 12.6a3.6 3.6 0 0 0 5.82 3.88L8.5 15h7l1.48 1.48a3.6 3.6 0 0 0 5.82-3.88zM9 11H8v1a1 1 0 1 1-2 0v-1H5a1 1 0 1 1 0-2h1V8a1 1 0 1 1 2 0v1h1a1 1 0 1 1 0 2m6.5 1a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3m3-3a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3"/></svg><span data-start="${a.timestamps.start}">${elapsed(a.timestamps.start)}</span></div>` : ""}
       </div>
     </div>
     ${a.buttons?.length ? `<a class="btn" href="${esc(a.buttons[0].url)}" target="_blank" rel="noreferrer">${esc(a.buttons[0].label)}</a>` : ""}`;
   const shown = [a.name, a.state, a.details][a.status_display_type ?? 0] || a.name;
-  const user = data.discord.user;
   $("member").innerHTML = `
     ${user?.avatar ? `<img class="av" src="${esc(user.avatar)}" alt="" />` : `<div class="av"></div>`}
     <div style="min-width:0">
       <div class="who">${esc(user?.globalName || user?.username || "You")}</div>
-      <div class="act"><span>${VERB[a.type] ?? "Playing"} <b>${esc(shown)}</b></span></div>
+      <div class="act">${VERB[a.type] ?? "Playing"} <b>${esc(shown)}</b></div>
     </div>`;
 }
 
-function renderStatus() {
-  const { discord, t3 } = data;
-  const rows = [];
-  if (discord.connected) {
-    const name = discord.user?.globalName || discord.user?.username || "Discord";
-    rows.push(`<div class="stat">${discord.user?.avatar ? `<img src="${esc(discord.user.avatar)}" alt="" />` : `<span class="dot ok"></span>`}<span>Discord connected · <b>${esc(name)}</b></span></div>`);
-  } else {
-    rows.push(`<div class="stat"><span class="dot bad"></span><span>${esc(discord.error || "Connecting to Discord…")}</span></div>`);
-  }
-  if (t3.running) {
-    rows.push(`<div class="stat"><span class="dot ok"></span><span>T3 Code <b>${esc(t3.channel)}</b> detected</span></div>`);
-    rows.push(t3.project
-      ? `<div class="stat"><span class="dot ok"></span><span>Latest project · <b>${esc(t3.project)}</b></span></div>`
-      : `<div class="stat"><span class="dot"></span><span>No project to show</span></div>`);
-  } else {
-    rows.push(`<div class="stat"><span class="dot"></span><span>T3 Code isn't open</span></div>`);
-  }
-  $("status").innerHTML = rows.join("");
+function renderChecks() {
+  const { discord, apps = [] } = data;
+  const row = (cls, html) => `<div class="check"><span class="dot ${cls}"></span><span>${html}</span></div>`;
+  const rows = [
+    discord.connected
+      ? row("ok", `Discord · <b>${esc(discord.user?.globalName || discord.user?.username || "connected")}</b>`)
+      : row("bad", esc(discord.error || "Open the Discord desktop app")),
+  ];
+  // The first app is the one on Discord: the most recently used.
+  apps.forEach((app, i) => {
+    const name = `<b>${esc(app.name)}</b>${app.channel === "Nightly" ? " Nightly" : ""}`;
+    const project = app.project ? ` · <b>${esc(app.project)}</b>` : " · no project";
+    rows.push(i === 0 ? row("ok", `${name}${project}`) : row("", `${name} also open`));
+  });
+  if (!apps.length) rows.push(row("", "No editor open"));
+  $("checks").innerHTML = rows.join("");
 }
 
 function fmtTokens(n) {
-  return n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(2)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
+  return n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
+}
+
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  return m < 1 ? "just now" : m < 60 ? `${m}m ago` : new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
 let lbKey = "";
-function renderLeaderboard() {
+let leaving = false;
+let lbNote = "";
+function renderLeaderboard(force) {
   const lb = data.leaderboard;
   // Only rebuild when something changed, so buttons don't flicker under the cursor.
-  const key = JSON.stringify([lb.joined, lb.linking, lb.me, lb.error, lb.lastUpload]);
-  if (key === lbKey) return;
+  const key = JSON.stringify([lb.joined, lb.linking, lb.me, lb.error, lb.lastUpload, leaving, lbNote, Math.floor(Date.now() / 60000)]);
+  if (key === lbKey && !force) return;
   lbKey = key;
   const body = $("lbBody");
+  const head = (title) => `<div class="lb-head"><p class="kicker">${icon("trophy")}${title}</p><a class="ext" href="${esc(lb.url)}" target="_blank" rel="noreferrer">Open leaderboard${icon("external")}</a></div>`;
   if (!lb.joined) {
-    body.innerHTML = `
-      <p style="margin:0 0 14px;color:var(--muted)">Compete on tokens used through T3 Code. Share daily token and call counts by provider and model. Your Discord identity and ranking are public.</p>
-      <div class="actions">
-        <button class="btn-primary" id="lbJoin" type="button">${lb.linking ? "Retry Discord sign-in" : "Join leaderboard"}</button>
-        <a class="btn-quiet" href="${esc(lb.url)}" target="_blank" rel="noreferrer" style="text-decoration:none">View leaderboard</a>
-        <button class="btn-quiet" type="button" id="lbCopy">Copy sign-in link</button>
+    body.innerHTML = `${head("Leaderboard")}
+      <p>Compete on AI tokens used in your editors. Your Discord name and rank are public.</p>
+      <div class="lb-foot" style="display:flex;margin:0">
+        <button class="btn primary press" id="lbJoin" type="button">${icon("discord")}${lb.linking ? "Retry sign-in" : "Join with Discord"}</button>
+        <button class="btn sm press" type="button" id="lbCopy">${icon("copy")}<span>Copy sign-in link</span></button>
       </div>
-      <div class="hint" role="status" id="lbHelp">${lb.error ? esc(lb.error) : lb.linking ? "Waiting for Discord. If the page stays blank, copy the same link and open it in another browser." : ""}</div>`;
+      <div class="note" role="status" id="lbHelp" style="margin-top:6px">${esc(lbNote || lb.error || (lb.linking ? "Waiting for Discord. If the page stays blank, copy the link into another browser." : ""))}</div>`;
     $("lbCopy").addEventListener("click", joinLeaderboard);
     $("lbJoin").addEventListener("click", joinLeaderboard);
     return;
   }
   const r = lb.me?.ranks ?? {};
   const stat = (label, x) => `<div class="lb-stat"><div class="k">${label}</div><div class="v">${x ? `#${x.rank}<small>${fmtTokens(x.total)}</small>` : "–"}</div></div>`;
-  const when = lb.lastUpload ? `Uploaded ${new Date(lb.lastUpload).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` : "Uploading…";
-  body.innerHTML = `
-    <div class="lb-me">
-      ${lb.me?.user?.avatar ? `<img src="${esc(lb.me.user.avatar)}" alt="" />` : ""}
-      <div><b>${esc(lb.me?.user?.name ?? "Joined")}</b><div class="hint" style="margin:0">${esc(lb.error ? `Couldn't sync: ${lb.error}` : when)}</div></div>
+  const synced = lb.error ? `<span style="color:#ff8f91">Sync failed</span>` : lb.lastUpload ? `Synced ${ago(lb.lastUpload)}` : "Syncing…";
+  body.innerHTML = `${head("Leaderboard")}
+    <div class="lb-rank">
+      <span class="big">${r.week ? `#${r.week.rank}` : "–"}</span>
+      <span class="of">${r.week ? `of ${r.week.of} this week · ${fmtTokens(r.week.total)}` : "No usage this week yet"}</span>
     </div>
-    <div class="lb-stats">${stat("Today", r.today)}${stat("7 days", r.week)}${stat("All time", r.all)}</div>
-    <div class="hint" style="margin:0 0 14px"><b>{rank}</b> shows your weekly position. <b>{tokens}</b> shows your 7-day token total.</div>
-    <div class="actions">
-      <a class="btn-quiet" href="${esc(lb.url)}" target="_blank" rel="noreferrer" style="text-decoration:none">View leaderboard</a>
-      <button class="btn-quiet" id="lbSync" type="button">Upload now</button>
-      <button class="btn-quiet" id="lbLeave" type="button">Leave and delete my data</button>
+    <div class="lb-stats">${stat("Today", r.today)}${stat("30 days", r.month)}${stat("All time", r.all)}</div>
+    <div class="lb-foot">
+      <span title="${esc(lb.error ?? "")}">${synced}</span>
+      <div class="btns">
+        <button class="btn sm press" id="lbSync" type="button">${icon("refresh")}<span>Sync</span></button>
+        <button class="btn sm warn-outline press" id="lbLeave" type="button">${icon("leave")}Leave</button>
+      </div>
+    </div>
+    <div class="confirm" ${leaving ? "" : "hidden"}>
+      <span id="lbLeaveMsg">Delete your account and all uploaded totals?</span>
+      <button class="btn danger press" id="lbLeaveYes" type="button">${icon("trash")}Delete</button>
+      <button class="btn sm press" id="lbLeaveNo" type="button">Cancel</button>
     </div>`;
   $("lbSync").addEventListener("click", async (e) => {
-    e.target.disabled = true;
-    e.target.textContent = "Uploading…";
-    data = await (await fetch("/api/leaderboard/sync", { method: "POST" })).json();
-    lbKey = "";
-    render(false);
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    btn.classList.add("spinning");
+    btn.querySelector("span").textContent = "Syncing";
+    const started = Date.now();
+    try {
+      data = await (await fetch("/api/leaderboard/sync", { method: "POST" })).json();
+    } catch {}
+    // Keep the spinner up long enough to read as "it worked", not a flicker.
+    await new Promise((res) => setTimeout(res, Math.max(0, 500 - (Date.now() - started))));
+    render(false, true);
+    toast("Synced with the leaderboard");
   });
-  $("lbLeave").addEventListener("click", async () => {
-    if (!confirm("Leave the leaderboard? This deletes your account and all uploaded totals from it.")) return;
+  $("lbLeave").addEventListener("click", () => { leaving = !leaving; renderLeaderboard(true); });
+  $("lbLeaveNo").addEventListener("click", () => { leaving = false; renderLeaderboard(true); });
+  $("lbLeaveYes").addEventListener("click", async (e) => {
+    e.target.disabled = true;
+    e.target.textContent = "Deleting…";
     try {
       const res = await fetch("/api/leaderboard/leave", { method: "POST" });
       const result = await res.json();
       if (!res.ok) throw new Error(result.error);
       data = result;
-      render(false);
+      leaving = false;
+      render(false, true);
+      toast("Left the leaderboard and deleted your data");
     } catch (error) {
-      alert("Couldn’t confirm deletion. Please retry. " + error.message);
+      e.target.disabled = false;
+      e.target.textContent = "Retry";
+      $("lbLeaveMsg").textContent = `Couldn't confirm deletion: ${error.message}`;
     }
   });
 }
@@ -537,40 +728,63 @@ async function joinLeaderboard(event) {
     const { url } = await res.json();
     if (copy) {
       await navigator.clipboard.writeText(url);
+      const btn = $("lbCopy");
+      btn.innerHTML = `${icon("check")}<span>Copied</span>`;
+      morph(btn);
+      await new Promise((res) => setTimeout(res, 1200));
+      lbNote = "Private link copied. Open it in another browser soon. Don't share it.";
       await load(false);
-      if ($("lbHelp")) $("lbHelp").textContent = "Private link copied. Paste it in another browser before this sign-in expires. Don’t share it.";
     } else if (tab) tab.location.replace(url);
     else location.assign(url);
   } catch {
     tab?.close();
-    if ($("lbHelp")) $("lbHelp").textContent = copy ? "Couldn’t copy the link. Check clipboard access and try again." : "Couldn’t start sign-in. Try again.";
+    lbNote = copy ? "Couldn't copy the link. Check clipboard access." : "Couldn't start sign-in. Try again.";
+    renderLeaderboard(true);
   } finally {
     if ($("lbJoin")) $("lbJoin").disabled = $("lbCopy").disabled = false;
   }
 }
 
-function render(fillInputs) {
-  if (fillInputs) fillForm(data.settings, data.projects);
-  renderCard();
-  renderStatus();
-  renderLeaderboard();
+function toast(text, error) {
+  const t = $("toast");
+  clearTimeout(toastTimer);
+  t.innerHTML = icon(error ? "alert" : "check") + `<span>${esc(text)}</span>`;
+  t.className = `toast show${error ? " err" : ""}`;
+  // Pause while the tab is hidden so the message isn't missed.
+  const hide = () => (document.hidden ? (toastTimer = setTimeout(hide, 1000)) : (t.className = "toast"));
+  if (!error) toastTimer = setTimeout(hide, 1800);
 }
 
+function render(fillInputs, forceLb) {
+  if (fillInputs) fillForm(data.settings, data.projects);
+  renderHeader();
+  renderCard();
+  renderChecks();
+  renderLeaderboard(forceLb);
+}
+
+let offline = false;
 async function load(fillInputs) {
   try {
     const res = await fetch("/api/status");
     data = await res.json();
+    if (offline) toast("Reconnected");
+    offline = false;
     render(fillInputs && !dirty);
   } catch {
-    $("status").innerHTML = `<div class="stat"><span class="dot bad"></span><span>The background script isn't running.</span></div>`;
+    offline = true;
+    $("pill").className = "pill bad";
+    $("pillText").textContent = "Not running";
+    $("checks").innerHTML = `<div class="check"><span class="dot bad"></span><span>Start it with <b>swarmly-discord</b> in a terminal.</span></div>`;
   }
 }
 
+// ---------- saving ----------
 function queueSave() {
   dirty = true;
-  syncDisabled();
+  syncForm();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(save, 350);
+  saveTimer = setTimeout(save, 400);
 }
 
 function save(reset) {
@@ -585,7 +799,10 @@ async function persist(form, reset) {
   const body = reset ? form : Object.fromEntries(Object.entries(form).filter(
     ([key, value]) => JSON.stringify(value) !== JSON.stringify(savedForm[key])
   ));
-  $("saved").textContent = "Saving…";
+  if (!Object.keys(body).length) {
+    dirty = false;
+    return;
+  }
   try {
     const res = await fetch("/api/settings", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     if (!res.ok) throw new Error((await res.json()).error);
@@ -593,17 +810,19 @@ async function persist(form, reset) {
     savedForm = form;
     dirty = false;
     render(false);
-    $("saved").textContent = "Saved. Discord updates in a few seconds.";
+    toast("Saved · Discord updates in a few seconds");
   } catch (e) {
-    $("saved").textContent = `Couldn't save: ${e.message}`;
+    toast(`Couldn't save: ${e.message}`, true);
   }
 }
 
-document.querySelector("main").addEventListener("input", (e) => { if (e.target.matches("input")) queueSave(); });
-$("enabled").addEventListener("change", queueSave);
-$("reset").addEventListener("click", async () => {
+document.querySelector(".app").addEventListener("input", (e) => { if (e.target.matches("input")) queueSave(); });
+$("reset").addEventListener("click", () => ($("resetConfirm").hidden = !$("resetConfirm").hidden));
+$("resetNo").addEventListener("click", () => ($("resetConfirm").hidden = true));
+$("resetYes").addEventListener("click", async () => {
   await save({ ...data.defaults });
   fillForm(data.settings, data.projects);
+  $("resetConfirm").hidden = true;
 });
 
 setInterval(() => document.querySelectorAll("[data-start]").forEach((el) => (el.textContent = elapsed(+el.dataset.start))), 1000);

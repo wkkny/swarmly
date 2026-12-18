@@ -54,7 +54,7 @@ export async function POST(req: Request) {
             url: `${site}/?period=${period}`,
             description: (lines.join("\n") || "Nobody has tokens in this period yet.") + footer,
             color: 0x8b5cf6,
-            footer: { text: "Tokens used through T3 Code (Claude + Codex), including cached input" },
+            footer: { text: "Tokens used through T3 Code, VS Code and Cursor (Claude + Codex), including cached input" },
           },
         ],
       },

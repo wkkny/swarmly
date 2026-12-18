@@ -15,7 +15,7 @@ test("local CLI registration, PATH advice and safe uninstall", { skip: process.p
     fs.cpSync(name, path.join(app, name), { recursive: true });
   }
   fs.chmodSync(path.join(app, "bin/cli.mjs"), 0o644);
-  const env = { ...process.env, HOME: home, T3_DISCORD_HOME: home };
+  const env = { ...process.env, HOME: home, SWARMLY_HOME: home };
   const run = code => execFileSync(process.execPath, ["--input-type=module", "-e",
     'import {registerCommand, unregisterCommand} from "./src/command.mjs";' + code], { env, encoding: "utf8" });
   const install = () => run("registerCommand(console.log, console.log)");

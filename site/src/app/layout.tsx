@@ -7,7 +7,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: "Swarmly token leaderboard",
-  description: "Who's burning the most tokens through T3 Code.",
+  description: "Who's burning the most AI tokens while coding.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

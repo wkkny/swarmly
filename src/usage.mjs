@@ -1,6 +1,7 @@
-// Token usage from T3 Code sessions, read from the providers' own logs on disk.
-//   Claude: ~/.claude/projects/**/*.jsonl, assistant lines with entrypoint "t3-code"
-//   Codex:  ~/.codex/sessions/**/*.jsonl, sessions whose originator is "T3 Code"
+// Token usage from supported editors, read from the providers' own logs on disk.
+//   Claude: ~/.claude/projects/**/*.jsonl, assistant lines from T3 Code or the VS Code extension
+//           (which Cursor also uses)
+//   Codex:  ~/.codex/sessions/**/*.jsonl, sessions started by T3 Code or the VS Code extension
 // Each model call is counted once (Claude: message id, Codex: response id), so forked or resumed
 // sessions that copy earlier history aren't double counted. Results are bucketed by UTC day.
 // Parsed files are cached by size and mtime, so later scans only read changed files.
@@ -13,7 +14,10 @@ import readline from "node:readline";
 const HOME = os.homedir();
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, "projects") : path.join(HOME, ".claude", "projects");
 const CODEX_DIR = path.join(process.env.CODEX_HOME ?? path.join(HOME, ".codex"), "sessions");
-const CACHE_VERSION = 2;
+const CACHE_VERSION = 3;
+// Who wrote a log line: Claude's "entrypoint" and Codex's session "originator".
+const CLAUDE_ENTRYPOINTS = new Set(["t3-code", "claude-vscode"]);
+const CODEX_ORIGINATORS = new Set(["T3 Code", "codex_vscode"]);
 
 function* walk(dir) {
   let entries;
@@ -40,15 +44,15 @@ const day = (ts) => (typeof ts === "string" && ts.length >= 10 ? ts.slice(0, 10)
 async function parseClaude(file) {
   const byId = new Map();
   for await (const line of lines(file)) {
-    // Cheap filter before JSON.parse: only T3 Code assistant turns carry usage we count.
-    if (!line.includes('"t3-code"') || !line.includes('"usage"')) continue;
+    // Cheap filter before JSON.parse: only editor assistant turns carry usage we count.
+    if (!line.includes('"usage"') || !(line.includes('"t3-code"') || line.includes('"claude-vscode"'))) continue;
     let o;
     try {
       o = JSON.parse(line);
     } catch {
       continue;
     }
-    if (o.type !== "assistant" || o.entrypoint !== "t3-code") continue;
+    if (o.type !== "assistant" || !CLAUDE_ENTRYPOINTS.has(o.entrypoint)) continue;
     const m = o.message ?? {};
     const u = m.usage;
     const id = m.id ?? o.requestId;
@@ -88,7 +92,7 @@ async function parseCodex(file) {
     unmatched.set(key, pending);
     out.push(entry);
   }
-  let isT3 = null;
+  let fromEditor = null;
   let model = "unknown";
   let lastTotal = -1;
   for await (const line of lines(file)) {
@@ -98,10 +102,10 @@ async function parseCodex(file) {
     } catch {
       continue;
     }
-    if (isT3 === null) {
+    if (fromEditor === null) {
       if (o.type !== "session_meta") continue;
-      isT3 = o.payload?.originator === "T3 Code";
-      if (!isT3) return [];
+      fromEditor = CODEX_ORIGINATORS.has(o.payload?.originator);
+      if (!fromEditor) return [];
       continue;
     }
     if (o.type === "turn_context") {
@@ -207,5 +211,5 @@ if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(proces
   }
   console.log("\nBy model");
   for (const [m, t] of Object.entries(byModel).sort((a, b) => b[1] - a[1])) console.log(`  ${m.padEnd(28)} ${fmt(t).padStart(16)}`);
-  console.log(`\nAll time: ${fmt(rows.reduce((s, r) => s + totalTokens(r), 0))} tokens through T3 Code (Claude + Codex, including cached input)`);
+  console.log(`\nAll time: ${fmt(rows.reduce((s, r) => s + totalTokens(r), 0))} tokens through your editors (Claude + Codex, including cached input)`);
 }
