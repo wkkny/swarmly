@@ -221,7 +221,7 @@ function buildActivity(t3) {
     activity.timestamps = { start: settings.timerFrom === "project" ? projectSince.at : t3.startedAt };
   }
   if (settings.showIcon) {
-    activity.assets = { large_image: OPTS.leaderboardUrl + (t3.channel === "Nightly" ? "/swarmly-nightly.png" : "/swarmly-stable.png") };
+    activity.assets = { large_image: OPTS.leaderboardUrl + "/bee.png" };
     const text = fill(settings.iconText, vars);
     if (text) activity.assets.large_text = text;
   }
