@@ -506,8 +506,15 @@ function renderLeaderboard() {
   });
   $("lbLeave").addEventListener("click", async () => {
     if (!confirm("Leave the leaderboard? This deletes your account and all uploaded totals from it.")) return;
-    data = await (await fetch("/api/leaderboard/leave", { method: "POST" })).json();
-    render(false);
+    try {
+      const res = await fetch("/api/leaderboard/leave", { method: "POST" });
+      const result = await res.json();
+      if (!res.ok) throw new Error(result.error);
+      data = result;
+      render(false);
+    } catch (error) {
+      alert("Couldn’t confirm deletion. Please retry. " + error.message);
+    }
   });
 }
 

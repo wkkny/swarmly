@@ -395,7 +395,7 @@ async function api(method, pathname, body) {
     body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(20_000),
   });
-  if (res.status === 401) {
+  if (res.status === 401 && method !== "DELETE") {
     log("Leaderboard token was rejected; sign in again to rejoin");
     writeToken(null);
     lb.me = null;
@@ -406,12 +406,24 @@ async function api(method, pathname, body) {
 }
 
 async function syncLeaderboard() {
-  if (!lb.token) return;
+  const token = lb.token;
+  if (!token) return;
   try {
     const rows = await scanUsage({ cacheFile: OPTS.usageCache });
-    await api("POST", "/api/usage", { rows });
+    // Mirror the inclusive UTC window and request limit in site/src/app/api/usage.
+    const now = Date.now();
+    const dayAt = (offset) => new Date(now + offset * 86400_000).toISOString().slice(0, 10);
+    const min = dayAt(-800), max = dayAt(1);
+    const eligible = rows.filter(({ day }) => day >= min && day <= max);
+    for (let i = 0; i < eligible.length; i += 3000) {
+      if (token !== lb.token) return;
+      await api("POST", "/api/usage", { rows: eligible.slice(i, i + 3000) });
+    }
+    if (token !== lb.token) return;
     lb.lastUpload = Date.now();
-    lb.me = await api("GET", "/api/me");
+    const me = await api("GET", "/api/me");
+    if (token !== lb.token) return;
+    lb.me = me;
     lb.error = null;
     dbg("leaderboard synced", rows.length, "rows");
   } catch (e) {
@@ -456,10 +468,13 @@ function startLinking() {
 }
 
 async function leaveLeaderboard() {
-  if (lb.token) await api("DELETE", "/api/me").catch((e) => log("Leave failed:", e.message));
+  if (!lb.token) throw new Error("Sign in again to delete your account.");
+  const result = await api("DELETE", "/api/me");
+  if (result.ok !== true) throw new Error("Deletion was not confirmed.");
   writeToken(null);
   lb.me = null;
   lb.lastUpload = null;
+  lb.error = null;
 }
 
 function leaderboardStatus() {

@@ -1,0 +1,95 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import http from "node:http";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+
+function fixture(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "swarmly-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dir, "sessions"));
+  return {
+    env: { ...process.env, CODEX_HOME: dir, CLAUDE_CONFIG_DIR: dir, T3_DISCORD_HOME: dir, T3_USERDATA: dir },
+    token: path.join(dir, "leaderboard-token"),
+    write(name, events) {
+      const meta = { type: "session_meta", payload: { originator: "T3 Code" } };
+      fs.writeFileSync(path.join(dir, "sessions", name + ".jsonl"), [meta, ...events].map(e => JSON.stringify(e)).join("\n"));
+    },
+  };
+}
+
+const timestamp = new Date().toISOString();
+const legacy = (total, input) => ({
+  type: "event_msg", timestamp, payload: { type: "token_count", info: {
+    total_token_usage: { total_tokens: total }, last_token_usage: { input_tokens: input },
+  } },
+});
+const modern = (id, input) => ({
+  type: "token_usage_record", timestamp, payload: { response_id: String(id), model: String(id), usage: { input_tokens: input } },
+});
+
+test("forked history counts once and mixed logs retain distinct legacy calls", async t => {
+  const f = fixture(t);
+  f.write("original", [legacy(10, 10)]);
+  f.write("fork", [legacy(10, 10), legacy(30, 20), modern("new", 20), modern("other", 30), legacy(60, 30)]);
+  const child = spawn(process.execPath, ["src/usage.mjs"], { env: f.env });
+  let output = "";
+  child.stdout.on("data", chunk => output += chunk);
+  assert.equal((await once(child, "close"))[0], 0);
+  assert.match(output, /All time: 60 tokens/);
+  assert.match(output, /\s60\s+0\s+3\n/);
+});
+
+async function listen(server) {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return server.address().port;
+}
+
+test("sync respects API limits and failed deletion can be retried", { timeout: 10000 }, async t => {
+  const f = fixture(t);
+  fs.writeFileSync(f.token, "fixture");
+  f.write("large", [
+    ...Array.from({ length: 3001 }, (_, i) => modern(i, 1)),
+    { ...modern("old", 1), timestamp: "2001-01-01T00:00:00Z" },
+    { ...modern("future", 1), timestamp: "2099-01-01T00:00:00Z" },
+  ]);
+  const batches = [];
+  let fail = true;
+  const mock = http.createServer(async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    if (req.method === "POST") batches.push(JSON.parse(body).rows);
+    if (req.method === "DELETE" && fail) res.statusCode = 503;
+    res.end(JSON.stringify({ ok: res.statusCode === 200 }));
+  });
+  const remote = await listen(mock);
+  t.after(() => mock.close());
+  const probe = http.createServer();
+  const port = await listen(probe);
+  await new Promise(resolve => probe.close(resolve));
+  const child = spawn(process.execPath, ["src/daemon.mjs", "--dry-run"], {
+    env: { ...f.env, T3_DISCORD_PORT: String(port), T3_LEADERBOARD_URL: "http://127.0.0.1:" + remote },
+  });
+  t.after(() => child.kill());
+  for await (const chunk of child.stdout.iterator({ destroyOnReturn: false })) {
+    if (chunk.toString().includes("Settings:")) break;
+  }
+  const url = "http://127.0.0.1:" + port + "/api/";
+  for (;;) {
+    const status = await (await fetch(url + "status")).json();
+    if (status.leaderboard.lastUpload) break;
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  assert.deepEqual(batches.map(rows => rows.length), [3000, 1]);
+  assert.equal(new Set(batches.flat().map(row => row.model)).size, 3001);
+  const leave = () => fetch(url + "leaderboard/leave", { method: "POST" });
+  assert.equal((await leave()).ok, false);
+  assert.equal(fs.readFileSync(f.token, "utf8"), "fixture");
+  fail = false;
+  assert.equal((await (await leave()).json()).leaderboard.joined, false);
+  assert.equal(fs.existsSync(f.token), false);
+});

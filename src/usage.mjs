@@ -13,7 +13,7 @@ import readline from "node:readline";
 const HOME = os.homedir();
 const CLAUDE_DIR = process.env.CLAUDE_CONFIG_DIR ? path.join(process.env.CLAUDE_CONFIG_DIR, "projects") : path.join(HOME, ".claude", "projects");
 const CODEX_DIR = path.join(process.env.CODEX_HOME ?? path.join(HOME, ".codex"), "sessions");
-const CACHE_VERSION = 1;
+const CACHE_VERSION = 2;
 
 function* walk(dir) {
   let entries;
@@ -72,7 +72,22 @@ async function parseClaude(file) {
 
 async function parseCodex(file) {
   const out = [];
-  const fallback = [];
+  // A turn can contain both representations of a call. Pair them one-to-one
+  // using the input and output counts shared by both log formats.
+  const unmatched = new Map();
+  function record(entry, modern) {
+    if (!entry[1]) return;
+    const key = JSON.stringify([entry[4] + entry[5] + entry[6], entry[7]]);
+    const pending = unmatched.get(key) ?? [];
+    if (pending.length && pending[0].modern !== modern) {
+      const { index } = pending.shift();
+      if (modern) out[index] = entry;
+      return;
+    }
+    pending.push({ modern, index: out.length });
+    unmatched.set(key, pending);
+    out.push(entry);
+  }
   let isT3 = null;
   let model = "unknown";
   let lastTotal = -1;
@@ -89,21 +104,26 @@ async function parseCodex(file) {
       if (!isT3) return [];
       continue;
     }
-    if (o.type === "turn_context" && o.payload?.model) model = o.payload.model;
+    if (o.type === "turn_context") {
+      unmatched.clear();
+      model = o.payload?.model ?? model;
+    }
     if (o.type === "token_usage_record") {
       const p = o.payload ?? {};
-      if (p.usage && p.response_id) out.push(codexEntry(`codex:${p.response_id}`, o.timestamp, p.model ?? model, p.usage));
+      if (p.usage && p.response_id) record(codexEntry(`codex:${p.response_id}`, o.timestamp, p.model ?? model, p.usage), true);
     } else if (o.type === "event_msg" && o.payload?.type === "token_count") {
       // Older logs have no token_usage_record; count each new total once.
       const info = o.payload.info;
       const total = info?.total_token_usage?.total_tokens;
       if (info?.last_token_usage && total !== lastTotal) {
         lastTotal = total;
-        fallback.push(codexEntry(`codex:${path.basename(file)}:${total}`, o.timestamp, model, info.last_token_usage));
+        // Forks copy the event timestamp and cumulative count into a new file.
+        const id = `codex:legacy:${o.timestamp}:${total}:${model}`;
+        record(codexEntry(id, o.timestamp, model, info.last_token_usage), false);
       }
     }
   }
-  return (out.length ? out : fallback).filter((e) => e[1]);
+  return out;
 }
 
 function codexEntry(id, ts, model, u) {
