@@ -473,9 +473,12 @@ function renderLeaderboard() {
     body.innerHTML = `
       <p style="margin:0 0 14px;color:var(--muted)">Compete on tokens used through T3 Code. Share daily token and call counts by provider and model. Your Discord identity and ranking are public.</p>
       <div class="actions">
-        <button class="btn-primary" id="lbJoin" type="button" ${lb.linking ? "disabled" : ""}>${lb.linking ? "Waiting for Discord sign-in…" : "Join leaderboard"}</button>
+        <button class="btn-primary" id="lbJoin" type="button">${lb.linking ? "Retry Discord sign-in" : "Join leaderboard"}</button>
         <a class="btn-quiet" href="${esc(lb.url)}" target="_blank" rel="noreferrer" style="text-decoration:none">View leaderboard</a>
-      </div>`;
+        <button class="btn-quiet" type="button" id="lbCopy">Copy sign-in link</button>
+      </div>
+      <div class="hint" role="status" id="lbHelp">${lb.linking ? "Waiting for Discord. If the page stays blank, copy a new link and open it in another browser. Starting again replaces the previous attempt." : ""}</div>`;
+    $("lbCopy").addEventListener("click", joinLeaderboard);
     $("lbJoin").addEventListener("click", joinLeaderboard);
     return;
   }
@@ -508,13 +511,32 @@ function renderLeaderboard() {
   });
 }
 
-async function joinLeaderboard() {
-  // Open the tab synchronously so the popup blocker allows it, then point it at the sign-in link.
-  const tab = window.open("about:blank", "_blank");
-  const { url } = await (await fetch("/api/leaderboard/join", { method: "POST" })).json();
-  if (tab) tab.location = url;
-  else location.href = url;
-  load(false);
+async function joinLeaderboard(event) {
+  const copy = event.currentTarget.id === "lbCopy";
+  const tab = copy ? null : window.open("about:blank", "_blank");
+  if (tab) {
+    tab.opener = null;
+    tab.document.title = "Swarmly";
+    tab.document.body.textContent = "Opening Discord…";
+  }
+  $("lbJoin").disabled = $("lbCopy").disabled = true;
+  $("lbHelp").textContent = "Preparing sign-in…";
+  try {
+    const res = await fetch("/api/leaderboard/join", { method: "POST", signal: AbortSignal.timeout(5000) });
+    if (!res.ok) throw new Error();
+    const { url } = await res.json();
+    if (copy) {
+      await navigator.clipboard.writeText(url);
+      await load(false);
+      if ($("lbHelp")) $("lbHelp").textContent = "Private link copied. Paste it in another browser within 10 minutes. Don’t share it.";
+    } else if (tab) tab.location.replace(url);
+    else location.assign(url);
+  } catch {
+    tab?.close();
+    if ($("lbHelp")) $("lbHelp").textContent = copy ? "Couldn’t copy the link. Check clipboard access and try again." : "Couldn’t start sign-in. Try again.";
+  } finally {
+    if ($("lbJoin")) $("lbJoin").disabled = $("lbCopy").disabled = false;
+  }
 }
 
 function render(fillInputs) {

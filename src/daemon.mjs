@@ -429,6 +429,7 @@ function startLinking() {
       try {
         const res = await fetch(`${OPTS.leaderboardUrl}/api/link/poll?code=${code}`, { signal: AbortSignal.timeout(10_000) });
         const json = await res.json();
+        if (lb.linking?.code !== code || Date.now() >= lb.linking.until) break;
         if (json.token) {
           writeToken(json.token);
           lb.linking = null;
