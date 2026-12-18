@@ -1,10 +1,10 @@
 {
-  "name": "t3code-discord",
+  "name": "swarmly-discord",
   "version": "0.1.0",
-  "description": "Show what you're doing in T3 Code on your Discord profile, and compete on the T3 Code token leaderboard.",
+  "description": "Show what you're doing in T3 Code on your Discord profile, and compete on the Swarmly token leaderboard.",
   "type": "module",
   "bin": {
-    "t3code-discord": "bin/cli.mjs"
+    "swarmly-discord": "bin/cli.mjs"
   },
   "files": [
     "bin",
@@ -28,10 +28,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wkkny/t3code-discord.git"
+    "url": "git+https://github.com/wkkny/swarmly.git"
   },
-  "homepage": "https://github.com/wkkny/t3code-discord#readme",
+  "homepage": "https://github.com/wkkny/swarmly#readme",
   "bugs": {
-    "url": "https://github.com/wkkny/t3code-discord/issues"
+    "url": "https://github.com/wkkny/swarmly/issues"
   }
 }

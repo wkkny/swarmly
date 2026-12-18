@@ -49,7 +49,7 @@ export async function POST(req: Request) {
       data: {
         embeds: [
           {
-            title: `T3 Code token leaderboard · ${PERIODS[period].label}`,
+            title: `Swarmly token leaderboard · ${PERIODS[period].label}`,
             url: `${site}/?period=${period}`,
             description: (lines.join("\n") || "Nobody has tokens in this period yet.") + footer,
             color: 0x8b5cf6,

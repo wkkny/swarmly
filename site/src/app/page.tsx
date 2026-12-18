@@ -6,9 +6,9 @@ export default function Page({ searchParams }: PageProps<"/">) {
   return (
     <main>
       <header className="head">
-        <img src="/t3.png" alt="" />
+        <img src="/swarmly-stable.png" alt="" />
         <div>
-          <h1>T3 Code token leaderboard</h1>
+          <h1>Swarmly token leaderboard</h1>
           <p>Tokens used through T3 Code, from Claude and Codex.</p>
         </div>
       </header>
@@ -21,14 +21,14 @@ export default function Page({ searchParams }: PageProps<"/">) {
       <section className="join">
         <h2>Join the leaderboard</h2>
         <ol>
-          <li>Run the T3 Code Discord status script (it shows T3 Code on your Discord profile).</li>
+          <li>Run Swarmly (it shows T3 Code on your Discord profile).</li>
           <li>Open its settings page at <code>http://localhost:4777</code> and click <b>Join leaderboard</b>.</li>
           <li>Sign in with Discord. Your totals upload every few minutes.</li>
         </ol>
         <p className="note">
           Counts every model call T3 Code made, read from the Claude and Codex logs on your computer, including cached input. Only daily
-          totals per model are sent, never prompts or code. Numbers are self-reported. Use <code>/leaderboard</code> in Discord after adding the
-          T3 Code app.
+          totals per model are sent, never prompts or code. Numbers are self-reported. Swarmly is independent of T3 Code and Discord. Use <code>/leaderboard</code> in Discord after adding the
+          Discord app linked to Swarmly.
         </p>
       </section>
     </main>

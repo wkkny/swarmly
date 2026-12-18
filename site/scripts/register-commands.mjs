@@ -12,7 +12,7 @@ if (!tok.access_token) throw new Error(`token: ${JSON.stringify(tok)}`);
 const commands = [
   {
     name: "leaderboard",
-    description: "T3 Code token leaderboard",
+    description: "Swarmly token leaderboard",
     integration_types: [0, 1], // server install and user install
     contexts: [0, 1, 2], // servers, bot DMs, other DMs
     options: [

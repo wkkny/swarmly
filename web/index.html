@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>T3 Code · Discord status</title>
+<title>Swarmly · Discord status</title>
 <style>
   :root {
     --bg: #111214;
@@ -190,7 +190,7 @@
   <header>
     <img id="logo" alt="" />
     <div>
-      <h1>Discord status</h1>
+      <h1>Swarmly</h1>
       <p>What your Discord profile shows while T3 Code is open.</p>
     </div>
     <div class="switch master">
@@ -214,7 +214,7 @@
       </div>
       <div class="field">
         <label class="title" for="name">Name</label>
-        <input type="text" id="name" maxlength="128" placeholder="T3 Code" />
+        <input type="text" id="name" maxlength="128" placeholder="Swarmly" />
         <div class="chips" data-for="name"></div>
       </div>
       <div class="field">
@@ -514,7 +514,7 @@ async function joinLeaderboard() {
 
 function render(fillInputs) {
   if (fillInputs) fillForm(data.settings, data.projects);
-  if (data.t3.channel) $("logo").src = data.activity?.assets?.large_image?.startsWith("http") ? data.activity.assets.large_image : "";
+  $("logo").src = "https://t3code-leaderboard.vercel.app/swarmly-stable.png";
   $("logo").style.visibility = $("logo").src ? "visible" : "hidden";
   renderCard();
   renderStatus();

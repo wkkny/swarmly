@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// t3code-discord: show T3 Code on your Discord profile and join the token leaderboard.
-//   npx t3code-discord          set up (install the background service and open settings)
-//   npx t3code-discord start    run in the foreground
-//   npx t3code-discord stop     remove the background service (keeps your settings)
-//   npx t3code-discord status   show what's running
-//   npx t3code-discord usage    print your T3 Code token totals
+// swarmly-discord: show T3 Code on your Discord profile and join the token leaderboard.
+//   npx swarmly-discord          set up (install the background service and open settings)
+//   npx swarmly-discord start    run in the foreground
+//   npx swarmly-discord stop     remove the background service (keeps your settings)
+//   npx swarmly-discord status   show what's running
+//   npx swarmly-discord usage    print your T3 Code token totals
 
 import fs from "node:fs";
 import os from "node:os";
@@ -29,15 +29,15 @@ const fail = (s) => {
   process.exit(1);
 };
 
-const HELP = `${bold("t3code-discord")} ${dim(`v${PKG.version}`)}
+const HELP = `${bold("swarmly-discord")} ${dim(`v${PKG.version}`)}
 Show T3 Code on your Discord profile and join the token leaderboard.
 
-  ${bold("t3code-discord")}          Set up: start in the background at login, open settings
-  ${bold("t3code-discord start")}    Run in the foreground (Ctrl+C to stop)
-  ${bold("t3code-discord stop")}     Stop and remove the background service (keeps settings)
-  ${bold("t3code-discord status")}   Show what's running
-  ${bold("t3code-discord usage")}    Print your T3 Code token totals
-  ${bold("t3code-discord open")}     Open the settings page
+  ${bold("swarmly-discord")}          Set up: start in the background at login, open settings
+  ${bold("swarmly-discord start")}    Run in the foreground (Ctrl+C to stop)
+  ${bold("swarmly-discord stop")}     Stop and remove the background service (keeps settings)
+  ${bold("swarmly-discord status")}   Show what's running
+  ${bold("swarmly-discord usage")}    Print your T3 Code token totals
+  ${bold("swarmly-discord open")}     Open the settings page
 
 Works with npx, bunx, pnpm dlx and yarn dlx. Data lives in ${DATA_DIR}`;
 
@@ -173,13 +173,13 @@ const services = {
     },
   },
   linux: {
-    file: path.join(process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"), "systemd", "user", "t3code-discord.service"),
+    file: path.join(process.env.XDG_CONFIG_HOME ?? path.join(os.homedir(), ".config"), "systemd", "user", "swarmly-discord.service"),
     install(cmd) {
       fs.mkdirSync(path.dirname(this.file), { recursive: true });
       fs.writeFileSync(
         this.file,
         `[Unit]
-Description=T3 Code Discord status
+Description=Swarmly
 After=graphical-session.target
 
 [Service]
@@ -194,12 +194,12 @@ WantedBy=default.target
 `,
       );
       execFileSync("systemctl", ["--user", "daemon-reload"]);
-      execFileSync("systemctl", ["--user", "enable", "t3code-discord.service"], { stdio: "ignore" });
-      execFileSync("systemctl", ["--user", "restart", "t3code-discord.service"]);
+      execFileSync("systemctl", ["--user", "enable", "swarmly-discord.service"], { stdio: "ignore" });
+      execFileSync("systemctl", ["--user", "restart", "swarmly-discord.service"]);
     },
     remove() {
       try {
-        execFileSync("systemctl", ["--user", "disable", "--now", "t3code-discord.service"], { stdio: "ignore" });
+        execFileSync("systemctl", ["--user", "disable", "--now", "swarmly-discord.service"], { stdio: "ignore" });
       } catch {}
       fs.rmSync(this.file, { force: true });
       try {
@@ -211,7 +211,7 @@ WantedBy=default.target
     },
   },
   win32: {
-    file: path.join(process.env.APPDATA ?? "", "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "t3code-discord.vbs"),
+    file: path.join(process.env.APPDATA ?? "", "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "swarmly-discord.vbs"),
     pidFile: path.join(DATA_DIR, "daemon.pid"),
     install(cmd) {
       this.stop();
@@ -241,13 +241,13 @@ WantedBy=default.target
 
 function service() {
   const s = services[process.platform];
-  if (!s) fail(`Running at login isn't supported on ${process.platform}. Use "t3code-discord start" instead.`);
+  if (!s) fail(`Running at login isn't supported on ${process.platform}. Use "swarmly-discord start" instead.`);
   return s;
 }
 
 // ---------- commands ----------
 async function setup() {
-  console.log(`${bold("T3 Code Discord status")} ${dim(`v${PKG.version}`)}\n`);
+  console.log(`${bold("Swarmly")} ${dim(`v${PKG.version}`)}\n`);
   await checkRuntime();
   ok(`${isBun ? `Bun ${Bun.version}` : `Node.js ${process.versions.node}`}`);
   if (t3Installed()) ok("T3 Code found");

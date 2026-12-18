@@ -1,9 +1,11 @@
-# t3code-discord
+# Swarmly
+
+Swarmly is independent and is not affiliated with T3 Code or Discord.
 
 Show what you're doing in [T3 Code](https://t3.codes) on your Discord profile, and compete on the
-[T3 Code token leaderboard](https://t3code-leaderboard.vercel.app).
+[Swarmly token leaderboard](https://t3code-leaderboard.vercel.app).
 
-> **Playing T3 Code**
+> **Playing Swarmly**
 > Working on my-app
 > 01:12:34 elapsed
 
@@ -12,18 +14,18 @@ Show what you're doing in [T3 Code](https://t3.codes) on your Discord profile, a
 Open Discord desktop and run these commands with Node.js 22.13 or later. No dependency install is needed.
 
 ```sh
-git clone https://github.com/wkkny/t3code-discord.git
-cd t3code-discord
+git clone https://github.com/wkkny/swarmly.git
+cd swarmly
 node bin/cli.mjs
 ```
 
 The npm release is pending. Once published, any one of these commands will install the same app:
 
 ```sh
-npx t3code-discord
-bunx t3code-discord
-pnpm dlx t3code-discord
-yarn dlx t3code-discord
+npx swarmly-discord
+bunx swarmly-discord
+pnpm dlx swarmly-discord
+yarn dlx swarmly-discord
 ```
 
 It checks your setup, starts itself in the background at every login, and opens the settings page
@@ -41,14 +43,14 @@ project uses the window title, which only works on macOS; elsewhere it shows you
 
 | Command | |
 |---|---|
-| `t3code-discord` | Set up, or update after a new release |
-| `t3code-discord start` | Run in the foreground instead |
-| `t3code-discord stop` | Stop and remove from login items (keeps settings) |
-| `t3code-discord status` | Show what's running |
-| `t3code-discord usage` | Print your T3 Code token totals |
-| `t3code-discord open` | Open the settings page |
+| `swarmly-discord` | Set up, or update after a new release |
+| `swarmly-discord start` | Run in the foreground instead |
+| `swarmly-discord stop` | Stop and remove from login items (keeps settings) |
+| `swarmly-discord status` | Show what's running |
+| `swarmly-discord usage` | Print your T3 Code token totals |
+| `swarmly-discord open` | Open the settings page |
 
-From the checkout, run `node bin/cli.mjs <command>`. To update, run `git pull --ff-only` and then `node bin/cli.mjs`. After publication, prefix with `npx`, `bunx`, `pnpm dlx` or `yarn dlx`. To update, run `npx t3code-discord@latest`.
+From the checkout, run `node bin/cli.mjs <command>`. To update, run `git pull --ff-only` and then `node bin/cli.mjs`. After publication, prefix with `npx`, `bunx`, `pnpm dlx` or `yarn dlx`. To update, run `npx swarmly-discord@latest`.
 
 ## Settings page
 
@@ -66,7 +68,7 @@ input. Counts come from the providers' logs on your computer (`~/.claude/project
 every 5 minutes; never prompts or code. **Leave and delete my data** on the settings page removes
 your account and totals. Cursor and OpenCode don't log usage locally, so they aren't counted.
 
-In Discord, `/leaderboard` shows the top 10 once the T3 Code app is added to your account or server.
+In Discord, `/leaderboard` shows the top 10 once the Discord app for Swarmly is added to your account or server.
 
 ## Privacy
 
@@ -76,7 +78,7 @@ In Discord, `/leaderboard` shows the top 10 once the T3 Code app is added to you
 
 ## Repository layout
 
-- `bin/cli.mjs`: the `t3code-discord` command (setup, background service)
+- `bin/cli.mjs`: the `swarmly-discord` command (setup, background service)
 - `src/daemon.mjs`: talks to Discord, serves the settings page, uploads usage
 - `src/usage.mjs`: reads token usage from the Claude and Codex logs
 - `web/index.html`: the settings page

@@ -167,7 +167,7 @@ export async function scanUsage({ cacheFile } = {}) {
 
 export const totalTokens = (r) => r.input + r.cacheWrite + r.cacheRead + r.output;
 
-// CLI: `t3code-discord usage` (or node src/usage.mjs) prints your totals.
+// CLI: `swarmly-discord usage` (or node src/usage.mjs) prints your totals.
 if (process.argv[1] && import.meta.url === new URL(`file://${path.resolve(process.argv[1])}`).href) {
   const { DATA_DIR } = await import("./paths.mjs");
   const rows = await scanUsage({ cacheFile: path.join(DATA_DIR, "cache", "usage.json") });

@@ -1,4 +1,4 @@
-# T3 Code token leaderboard
+# Swarmly token leaderboard
 
 The site at https://t3code-leaderboard.vercel.app and the `/leaderboard` Discord command.
 Next.js on Vercel with Neon Postgres.

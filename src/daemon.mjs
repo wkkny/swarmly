@@ -41,7 +41,7 @@ const dbg = (...a) => OPTS.debug && log("[debug]", ...a);
 const DEFAULTS = {
   enabled: true,
   verb: "playing", // Discord's fixed verbs: playing · watching · listening · competing
-  name: "T3 Code", // bold name after the verb; any text
+  name: "Swarmly", // bold name after the verb; any text
   memberList: "name", // what the member list shows after the verb: name · details · state
   details: "Working on {project}",
   state: "",
@@ -185,24 +185,6 @@ async function readT3() {
 }
 
 // ---------- presence ----------
-// Map asset keys to direct CDN URLs: the Discord client caches an app's asset list and can show a
-// "?" for newly uploaded art, but an https URL is always fetched fresh. Falls back to the key.
-let assetUrls = {};
-async function loadAssetUrls() {
-  if (!OPTS.clientId) return;
-  try {
-    const res = await fetch(`https://discord.com/api/v10/oauth2/applications/${OPTS.clientId}/assets`);
-    const list = await res.json();
-    assetUrls = Object.fromEntries(
-      list.map((a) => [a.name, `https://cdn.discordapp.com/app-assets/${OPTS.clientId}/${a.id}.png`]),
-    );
-    dbg("assets:", assetUrls);
-  } catch (e) {
-    dbg("asset lookup failed:", e.message);
-  }
-}
-const image = (key) => assetUrls[key] ?? key;
-
 const clip = (s, n = 128) => (s && s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 // Fill {project} {thread} {channel} {version}. A line that uses a variable with no value is dropped.
@@ -228,7 +210,7 @@ function buildActivity(t3) {
   const vars = { project: t3.project, thread: t3.thread, channel: t3.channel, version: t3.version, ...rankVars() };
   const activity = {
     type: VERBS[settings.verb],
-    name: fill(settings.name, vars) ?? "T3 Code",
+    name: fill(settings.name, vars) ?? "Swarmly",
     status_display_type: MEMBER_LIST[settings.memberList],
   };
   const details = fill(settings.details, vars);
@@ -239,7 +221,7 @@ function buildActivity(t3) {
     activity.timestamps = { start: settings.timerFrom === "project" ? projectSince.at : t3.startedAt };
   }
   if (settings.showIcon) {
-    activity.assets = { large_image: image(t3.channel === "Nightly" ? "t3code-nightly" : "t3code-stable") };
+    activity.assets = { large_image: OPTS.leaderboardUrl + (t3.channel === "Nightly" ? "/swarmly-nightly.png" : "/swarmly-stable.png") };
     const text = fill(settings.iconText, vars);
     if (text) activity.assets.large_text = text;
   }
@@ -624,12 +606,12 @@ for (const sig of ["SIGINT", "SIGTERM"]) {
   });
 }
 
-log(`t3code-discord started${OPTS.dryRun ? " (dry-run)" : ""}`);
+log(`swarmly-discord started${OPTS.dryRun ? " (dry-run)" : ""}`);
 if (!OPTS.dryRun) {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   fs.writeFileSync(path.join(DATA_DIR, "daemon.pid"), String(process.pid));
 }
-await loadAssetUrls();
+
 if (process.argv.includes("--once")) {
   await tick();
   process.exit(0);
