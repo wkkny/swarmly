@@ -9,7 +9,15 @@ Show what you're doing in [T3 Code](https://t3.codes) on your Discord profile, a
 
 ## Install
 
-Run one of these, with the Discord desktop app open:
+Open Discord desktop and run these commands with Node.js 22.13 or later. No dependency install is needed.
+
+```sh
+git clone https://github.com/wkkny/t3code-discord.git
+cd t3code-discord
+node bin/cli.mjs
+```
+
+The npm release is pending. Once published, any one of these commands will install the same app:
 
 ```sh
 npx t3code-discord
@@ -40,7 +48,7 @@ project uses the window title, which only works on macOS; elsewhere it shows you
 | `t3code-discord usage` | Print your T3 Code token totals |
 | `t3code-discord open` | Open the settings page |
 
-Prefix with `npx`, `bunx`, `pnpm dlx` or `yarn dlx`. To update, run `npx t3code-discord@latest`.
+From the checkout, run `node bin/cli.mjs <command>`. To update, run `git pull --ff-only` and then `node bin/cli.mjs`. After publication, prefix with `npx`, `bunx`, `pnpm dlx` or `yarn dlx`. To update, run `npx t3code-discord@latest`.
 
 ## Settings page
 
