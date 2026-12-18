@@ -24,7 +24,7 @@ const OPTS = {
   pollMs: Number(env.T3_DISCORD_POLL_MS ?? 3000),
   port: PORT,
   configFile: env.T3_DISCORD_CONFIG ?? path.join(DATA_DIR, "config.json"),
-  leaderboardUrl: (env.T3_LEADERBOARD_URL ?? "https://t3code-leaderboard.vercel.app").replace(/\/$/, ""),
+  leaderboardUrl: (env.T3_LEADERBOARD_URL ?? "https://swarmly-app.vercel.app").replace(/\/$/, ""),
   tokenFile: path.join(DATA_DIR, "leaderboard-token"),
   usageCache: path.join(DATA_DIR, "cache", "usage.json"),
   uploadMs: 5 * 60_000,

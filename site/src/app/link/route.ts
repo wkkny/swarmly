@@ -8,6 +8,10 @@ export async function GET(req: Request) {
   const code = url.searchParams.get("code") ?? "";
   if (!/^[a-f0-9]{32}$/.test(code)) return new Response("Invalid link code", { status: 400 });
 
+  // Keep the signed cookie on the origin registered with Discord.
+  if (url.hostname === "swarmly-app.vercel.app") {
+    return Response.redirect(new URL(`/link?code=${code}`, "https://t3code-leaderboard.vercel.app"), 302);
+  }
   const nonce = randomId();
   (await cookies()).set("lb_link", sign(`${code}:${nonce}`), {
     httpOnly: true,

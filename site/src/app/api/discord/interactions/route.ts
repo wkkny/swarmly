@@ -31,7 +31,8 @@ export async function POST(req: Request) {
   if (i.type === 2 && i.data?.name === "leaderboard") {
     const opt = i.data.options?.find((o: { name: string }) => o.name === "period")?.value;
     const period: Period = isPeriod(opt) ? opt : "week";
-    const site = new URL(req.url).origin;
+    const origin = new URL(req.url).origin;
+    const site = origin === "https://t3code-leaderboard.vercel.app" ? "https://swarmly-app.vercel.app" : origin;
     const rows = await leaderboard(period, 10);
     const caller = i.member?.user?.id ?? i.user?.id;
     const lines = rows.map((r) => {

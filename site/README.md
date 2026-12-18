@@ -1,6 +1,6 @@
 # Swarmly token leaderboard
 
-The site at https://t3code-leaderboard.vercel.app and the `/leaderboard` Discord command.
+The site at https://swarmly-app.vercel.app and the `/leaderboard` Discord command.
 Next.js on Vercel with Neon Postgres.
 
 Environment variables: `DATABASE_URL` (from the Neon integration), `DISCORD_CLIENT_ID`,

@@ -4,10 +4,11 @@ import { sql } from "@/lib/db";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
+  const destination = url.hostname === "t3code-leaderboard.vercel.app" ? "https://swarmly-app.vercel.app" : url.origin;
   const jar = await cookies();
   const link = unsign(jar.get("lb_link")?.value);
   const [code, nonce] = link?.split(":") ?? [];
-  const fail = (why: string) => Response.redirect(new URL(`/linked?error=${encodeURIComponent(why)}`, url), 302);
+  const fail = (why: string) => Response.redirect(new URL(`/linked?error=${encodeURIComponent(why)}`, destination), 302);
 
   if (!code || url.searchParams.get("state") !== nonce) return fail("The sign-in link expired. Try again from the settings page.");
   // A stale callback must not invalidate the current attempt.
@@ -41,5 +42,5 @@ export async function GET(req: Request) {
     sql()`INSERT INTO link_codes (code, token) VALUES (${code}, ${token})
           ON CONFLICT (code) DO UPDATE SET token = EXCLUDED.token, created_at = now()`,
   ]);
-  return Response.redirect(new URL(`/linked?name=${encodeURIComponent(me.global_name ?? me.username)}`, url), 302);
+  return Response.redirect(new URL(`/linked?name=${encodeURIComponent(me.global_name ?? me.username)}`, destination), 302);
 }

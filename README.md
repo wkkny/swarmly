@@ -3,7 +3,7 @@
 Swarmly is independent and is not affiliated with T3 Code or Discord.
 
 Show what you're doing in [T3 Code](https://t3.codes) on your Discord profile, and compete on the
-[Swarmly token leaderboard](https://t3code-leaderboard.vercel.app).
+[Swarmly token leaderboard](https://swarmly-app.vercel.app).
 
 > **Playing Swarmly**
 > Working on my-app
