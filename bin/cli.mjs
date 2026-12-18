@@ -6,6 +6,7 @@
 //   npx swarmly-discord status   show what's running
 //   npx swarmly-discord usage    print your T3 Code token totals
 
+import { registerCommand, unregisterCommand } from "../src/command.mjs";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -35,6 +36,7 @@ Show T3 Code on your Discord profile and join the token leaderboard.
   ${bold("swarmly-discord")}          Set up: start in the background at login, open settings
   ${bold("swarmly-discord start")}    Run in the foreground (Ctrl+C to stop)
   ${bold("swarmly-discord stop")}     Stop and remove the background service (keeps settings)
+  ${bold("swarmly-discord uninstall")} Stop and remove the service and local CLI link
   ${bold("swarmly-discord status")}   Show what's running
   ${bold("swarmly-discord usage")}    Print your T3 Code token totals
   ${bold("swarmly-discord open")}     Open the settings page
@@ -257,6 +259,11 @@ async function setup() {
 
   fs.mkdirSync(DATA_DIR, { recursive: true });
   copyApp();
+  if (isBun && path.resolve(PKG_DIR) !== path.resolve(APP_DIR)) {
+    const cli = path.join(APP_DIR, "bin", "cli.mjs");
+    fs.writeFileSync(cli, fs.readFileSync(cli, "utf8").replace(/^#!.*/, "#!/usr/bin/env bun"));
+  }
+  registerCommand(ok, warn);
   service().install(serviceCommand());
   ok(`Starts automatically at login ${dim(`(${process.platform === "darwin" ? "LaunchAgent" : process.platform === "linux" ? "systemd user service" : "Startup folder"})`)}`);
 
@@ -296,7 +303,12 @@ async function main() {
     await checkRuntime();
     return import("../src/daemon.mjs");
   }
-  if (cmd === "stop" || cmd === "uninstall") return stop();
+  if (cmd === "stop") return stop();
+  if (cmd === "uninstall") {
+    await stop();
+    unregisterCommand();
+    return;
+  }
   if (cmd === "status") return status();
   if (cmd === "open") return openUrl(SETTINGS_URL);
   if (cmd === "usage") {

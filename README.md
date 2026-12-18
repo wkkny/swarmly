@@ -44,11 +44,17 @@ Choose **Show no project** to omit project names. Legacy `{thread}` templates hi
 
 ## Commands
 
+On macOS and Linux, setup links `~/.local/bin/swarmly-discord` to the installed copy.
+If that directory is missing from PATH, run `export PATH="$HOME/.local/bin:$PATH"`
+and add the same line to your shell profile. Setup leaves existing commands in that
+location alone. On Windows, keep using `npx swarmly-discord`.
+
 | Command | |
 |---|---|
-| `swarmly-discord` | Set up, or update after a new release |
+| `swarmly-discord` | Set up or restart the installed version |
 | `swarmly-discord start` | Run in the foreground instead |
 | `swarmly-discord stop` | Stop and remove from login items (keeps settings) |
+| `swarmly-discord uninstall` | Stop and remove the login item and CLI link (keeps settings) |
 | `swarmly-discord status` | Show what's running |
 | `swarmly-discord usage` | Print your T3 Code token totals |
 | `swarmly-discord open` | Open the settings page |
