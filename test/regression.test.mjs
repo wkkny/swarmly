@@ -86,6 +86,11 @@ test("sync respects API limits and failed deletion can be retried", { timeout: 1
   }
   assert.deepEqual(batches.map(rows => rows.length), [3000, 1]);
   assert.equal(new Set(batches.flat().map(row => row.model)).size, 3001);
+  // Manual syncs issued together should share one scan and upload.
+  const sync = () => fetch(url + "leaderboard/sync", { method: "POST" });
+  const results = await Promise.all([sync(), sync(), sync()]);
+  assert.ok(results.every(res => res.ok));
+  assert.deepEqual(batches.map(rows => rows.length), [3000, 1, 3000, 1]);
   const leave = () => fetch(url + "leaderboard/leave", { method: "POST" });
   assert.equal((await leave()).ok, false);
   assert.equal(fs.readFileSync(f.token, "utf8"), "fixture");

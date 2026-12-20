@@ -8,7 +8,7 @@ export const PERIODS = {
 } as const;
 export type Period = keyof typeof PERIODS;
 
-export const isPeriod = (p: unknown): p is Period => typeof p === "string" && p in PERIODS;
+export const isPeriod = (p: unknown): p is Period => typeof p === "string" && Object.hasOwn(PERIODS, p);
 
 // First UTC day included in a period, as YYYY-MM-DD.
 export function since(period: Period) {
@@ -31,24 +31,28 @@ export type Row = {
   top_model: string;
 };
 
-const ranked = (from: string) => sql()`
+const ranked = (from: string, limit: number, userId: string | null = null) => sql()`
   WITH per AS (
     SELECT user_id, model,
            SUM(input + cache_write + cache_read + output) AS t,
            SUM(output) AS o, SUM(calls) AS c
-      FROM usage_days WHERE day >= ${from}::date
+      FROM usage_days WHERE day BETWEEN ${from}::date AND (now() AT TIME ZONE 'UTC')::date
      GROUP BY user_id, model
   ), agg AS (
     SELECT user_id, SUM(t) AS total, SUM(o) AS output, SUM(c) AS calls,
            (array_agg(model ORDER BY t DESC))[1] AS top_model
       FROM per GROUP BY user_id
-  )
-  SELECT RANK() OVER (ORDER BY agg.total DESC)::int AS rank,
+  ), ranked AS (
+  SELECT COUNT(*) OVER () AS participants, RANK() OVER (ORDER BY agg.total DESC)::int AS rank,
          u.discord_id, u.username, u.global_name, u.avatar,
          agg.total::text, agg.output::text, agg.calls::text, agg.top_model
     FROM agg JOIN users u ON u.discord_id = agg.user_id
    WHERE agg.total > 0
-   ORDER BY agg.total DESC, u.username`;
+  )
+  SELECT * FROM ranked
+   WHERE (${userId}::text IS NULL OR discord_id = ${userId})
+   ORDER BY rank, username, discord_id
+   LIMIT ${limit}`;
 
 function parse(rows: Record<string, unknown>[]): Row[] {
   return rows.map((r) => ({
@@ -60,16 +64,15 @@ function parse(rows: Record<string, unknown>[]): Row[] {
 }
 
 export async function leaderboard(period: Period, limit = 100) {
-  return parse(await ranked(since(period))).slice(0, limit);
+  return parse(await ranked(since(period), limit));
 }
 
 export async function rankOf(userId: string) {
   const out: Partial<Record<Period, { rank: number; total: number; of: number } | null>> = {};
   await Promise.all(
     (Object.keys(PERIODS) as Period[]).map(async (p) => {
-      const rows = parse(await ranked(since(p)));
-      const me = rows.find((r) => r.discord_id === userId);
-      out[p] = me ? { rank: me.rank, total: me.total, of: rows.length } : null;
+      const [me] = await ranked(since(p), 1, userId);
+      out[p] = me ? { rank: Number(me.rank), total: Number(me.total), of: Number(me.participants) } : null;
     }),
   );
   return out as Record<Period, { rank: number; total: number; of: number } | null>;

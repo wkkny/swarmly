@@ -407,13 +407,14 @@ function rankVars() {
 }
 
 async function api(method, pathname, body) {
+  const token = lb.token;
   const res = await fetch(`${OPTS.leaderboardUrl}${pathname}`, {
     method,
     headers: { authorization: `Bearer ${lb.token}`, ...(body && { "content-type": "application/json" }) },
     body: body && JSON.stringify(body),
     signal: AbortSignal.timeout(20_000),
   });
-  if (res.status === 401 && method !== "DELETE") {
+  if (res.status === 401 && token === lb.token && method !== "DELETE") {
     log("Leaderboard token was rejected; sign in again to rejoin");
     writeToken(null);
     lb.me = null;
@@ -423,7 +424,20 @@ async function api(method, pathname, body) {
   return json;
 }
 
+let activeSync = null;
+
 async function syncLeaderboard() {
+  while (activeSync) {
+    if (activeSync.token === lb.token) return activeSync.promise;
+    await activeSync.promise;
+  }
+  if (!lb.token) return;
+  const promise = uploadUsage().finally(() => { activeSync = null; });
+  activeSync = { token: lb.token, promise };
+  return promise;
+}
+
+async function uploadUsage() {
   const token = lb.token;
   if (!token) return;
   try {
@@ -445,6 +459,7 @@ async function syncLeaderboard() {
     lb.error = null;
     dbg("leaderboard synced", rows.length, "rows");
   } catch (e) {
+    if (token !== lb.token && lb.token) return;
     lb.error = e.message;
     log("Leaderboard sync failed:", e.message);
   }

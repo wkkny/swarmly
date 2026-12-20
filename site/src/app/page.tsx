@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { Suspense } from "react";
 import { avatarUrl } from "@/lib/auth";
 import { formatTokens, isPeriod, leaderboard, PERIODS, prettyModel, type Period } from "@/lib/leaderboard";
@@ -6,7 +7,7 @@ export default function Page({ searchParams }: PageProps<"/">) {
   return (
     <main>
       <header className="head">
-        <img src="/bee.png" alt="" />
+        <Image width={52} height={52} src="/bee.png" alt="" />
         <div>
           <h1>Swarmly token leaderboard</h1>
           <p>Tokens used through T3 Code, VS Code and Cursor, from Claude and Codex.</p>
@@ -72,7 +73,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/">["searchPar
         <div key={r.discord_id} className={`row r${r.rank}`} role="row">
           <span className="rank mono" role="cell">{r.rank}</span>
           <div className="who" role="cell">
-            <img src={avatarUrl(r, 64)} alt="" loading="lazy" />
+            <Image width={36} height={36} unoptimized src={avatarUrl(r, 64)} alt="" loading="lazy" />
             <div style={{ minWidth: 0, flex: 1 }}>
               <div className="name">{r.global_name ?? r.username}</div>
               <div className="bar"><span style={{ width: `${Math.max(2, (r.total / top) * 100)}%` }} /></div>
