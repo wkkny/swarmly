@@ -24,7 +24,9 @@ body {
 a { color: inherit; }
 .mono { font-family: var(--font-geist-mono), ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 
-.standings { width: min(100% - 64px, 1400px); margin: auto; padding-bottom: 50px; }
+.standings { width: min(100% - 64px, 1400px); margin: auto; padding-bottom: 32px; min-height: 100dvh; display: flex; flex-direction: column; }
+/* Short boards (few participants) still keep the footer at the bottom of the window. */
+.standings > footer { margin-top: auto; }
 .mast, .brand, .join-link, .who, .tabs { display: flex; align-items: center; }
 .mast { min-height: 76px; justify-content: space-between; gap: 10px; }
 .mast a, .tabs a { text-decoration: none; }
