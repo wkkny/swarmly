@@ -1,4 +1,4 @@
-import { FaBluesky, FaGithub, FaXTwitter } from "react-icons/fa6";
+import { FaGithub, FaXTwitter } from "react-icons/fa6";
 import { LuChartNoAxesColumn, LuShieldCheck, LuTerminal, LuUserRoundPlus } from "react-icons/lu";
 import Avatar from "./avatar";
 import { CopyCommand, JoinLink, Tabs } from "./interactions";
@@ -60,7 +60,6 @@ export default function Page({ searchParams }: PageProps<"/">) {
         <nav aria-label="Community and sharing">
           <a target="_blank" rel="noopener noreferrer" href="https://github.com/wkkny/swarmly" aria-label="GitHub" title="GitHub"><FaGithub aria-hidden="true" /></a>
           <a target="_blank" rel="noopener noreferrer" href="https://twitter.com/intent/tweet?text=Swarmly%20token%20leaderboard&url=https%3A%2F%2Fswarmly-app.vercel.app" aria-label="Share on X" title="Share on X"><FaXTwitter aria-hidden="true" /></a>
-          <a target="_blank" rel="noopener noreferrer" href="https://bsky.app/intent/compose?text=Swarmly%20token%20leaderboard%20https%3A%2F%2Fswarmly-app.vercel.app" aria-label="Share on Bluesky" title="Share on Bluesky"><FaBluesky aria-hidden="true" /></a>
         </nav>
       </footer>
     </main>
