@@ -25,6 +25,26 @@ CREATE TABLE IF NOT EXISTS usage_days (
 );
 CREATE INDEX IF NOT EXISTS usage_days_day_idx ON usage_days(day);
 
+-- v0.2+ clients: one row per user, computer, UTC day, provider and model. Each computer sends its
+-- absolute totals, which can raise a row but never lower it, so deleted local logs don't shrink a
+-- score. Rankings add up a user's computers, and for each day, provider and model use the larger of
+-- that sum and usage_days, so totals sent by older clients still count without double counting.
+CREATE TABLE IF NOT EXISTS device_days (
+  user_id     text NOT NULL REFERENCES users(discord_id) ON DELETE CASCADE,
+  device_id   text NOT NULL,
+  day         date NOT NULL,
+  provider    text NOT NULL,
+  model       text NOT NULL,
+  input       bigint NOT NULL DEFAULT 0,
+  cache_write bigint NOT NULL DEFAULT 0,
+  cache_read  bigint NOT NULL DEFAULT 0,
+  output      bigint NOT NULL DEFAULT 0,
+  calls       integer NOT NULL DEFAULT 0,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, device_id, day, provider, model)
+);
+CREATE INDEX IF NOT EXISTS device_days_day_idx ON device_days(day);
+
 -- Hands an API token to the local script after it signs in with Discord. Rows live a few minutes.
 CREATE TABLE IF NOT EXISTS link_codes (
   code       text PRIMARY KEY,

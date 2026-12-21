@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { formatTokens, isPeriod, leaderboard, PERIODS, prettyModel, rankOf, type Period } from "@/lib/leaderboard";
+import { formatTokens, isPeriod, leaderboard, PERIODS, rankOf, type Period } from "@/lib/leaderboard";
 
 // Discord sends slash commands here. Set this URL as the app's Interactions Endpoint URL.
 const SPKI_PREFIX = Buffer.from("302a300506032b6570032100", "hex");
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
     const lines = rows.map((r) => {
       const medal = ["🥇", "🥈", "🥉"][r.rank - 1] ?? `\`${String(r.rank).padStart(2)}\``;
       const name = r.discord_id === caller ? `**${r.global_name ?? r.username}** ← you` : `**${r.global_name ?? r.username}**`;
-      return `${medal} ${name} · ${formatTokens(r.total)} tokens · ${prettyModel(r.top_model)}`;
+      return `${medal} ${name} · ${formatTokens(r.total)} tokens · ${r.top_model}`;
     });
     let footer = "";
     if (caller && !rows.some((r) => r.discord_id === caller)) {
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
             url: `${site}/?period=${period}`,
             description: (lines.join("\n") || "Nobody has tokens in this period yet.") + footer,
             color: 0x8b5cf6,
-            footer: { text: "Tokens used through T3 Code, VS Code and Cursor (Claude + Codex), including cached input" },
+            footer: { text: "Claude Code and Codex tokens, including cached input" },
           },
         ],
       },
