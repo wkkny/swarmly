@@ -174,17 +174,44 @@
   .seg input:checked + span { background: var(--raised); color: var(--text); box-shadow: 0 1px 2px #0007; }
   .seg input:focus-visible + span { outline: 2px solid var(--accent); }
 
-  .projects { display: flex; flex-wrap: wrap; gap: 6px; }
-  .projects label {
-    position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px;
-    border: 1px solid var(--line); background: var(--field); cursor: pointer; user-select: none; color: var(--muted);
-    transition: transform 160ms var(--ease-out), border-color 150ms ease, background-color 150ms ease, color 150ms ease;
-  }
-  .projects label:active { transform: scale(0.97); }
-  .projects input { position: absolute; opacity: 0; width: 0; height: 0; }
-  .projects label:has(input:checked) { border-color: #6b2a2d; background: #2a1517; color: #ffb1b2; }
-  .projects label:has(input:checked)::before { content: "×"; margin-right: -2px; }
-  .projects label:has(input:focus-visible) { outline: 2px solid var(--accent); }
+  .project-summary { display: flex; gap: 12px; min-width: 0; align-items: center; }
+  .project-summary span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  #projectDialog { width: min(430px, 94vw); background: var(--panel); color: var(--text); border: 1px solid var(--line-2); border-radius: 14px; padding: 0; box-shadow: 0 20px 70px #0009; }
+  #projectDialog::backdrop { background: #05060ac4; }
+  #pickerFields { min-width: 0; padding: 18px; border: 0; margin: 0; }
+  #pickerTitle { font-size: 17px; margin: 0; }
+  #pickerHint { color: var(--muted); margin: 4px 0 14px; }
+  #pickerList { height: min(38vh, 310px); overflow: auto; scrollbar-width: thin; margin: 10px -4px; }
+  #pickerList .kicker { margin: 12px 6px 4px; }
+  #pickerList label { display: flex; gap: 10px; align-items: center; min-height: 35px; padding: 6px; cursor: pointer; border-radius: 6px; }
+  #pickerList label:hover, #pickerList label:focus-within { background: var(--raised); }
+  #pickerList input { margin: 0; width: 15px; height: 15px; accent-color: var(--accent); flex-shrink: 0; }
+  #pickerList span { overflow-wrap: anywhere; }
+  #pickerList small { margin-left: auto; color: var(--muted); }
+  #pickerFields footer { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+  #pickerCount { margin-right: auto; color: var(--muted); }
+
+  /* usage */
+  .row.top { align-items: start; }
+  .row.top > .rl { padding-top: 6px; }
+  .sources { display: grid; gap: 2px; }
+  .src { display: flex; align-items: center; gap: 10px; min-height: 30px; min-width: 0; }
+  .src b { font-weight: 560; }
+  .src .note { min-width: 0; overflow-wrap: anywhere; }
+  .src.partial .note { color: var(--warn); }
+  .totals { flex-basis: 100%; min-width: 0; display: grid; gap: 8px; }
+  .tot-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .tot-head .big { font: 650 20px/1.1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .harness { border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+  .tline { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: baseline; min-height: 22px; }
+  .tline > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tline .v { font: 12.5px var(--mono); font-variant-numeric: tabular-nums; }
+  .tline.h { font-weight: 560; }
+  .tline.m { color: var(--muted); font-size: 12.5px; padding-left: 10px; }
+  .tag { font-size: 11px; font-weight: 560; color: #f5cd73; background: #2a2312; border: 1px solid #4a3b17; border-radius: 99px; padding: 0 6px; margin-left: 6px; }
+  .confirm.share { border-color: #2e3480; background: #161936; color: #c9cdff; }
+  .disclosure { margin: 6px 0 4px; }
+  #usageMsg { margin-top: 6px; }
 
   .foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12px; }
 
@@ -197,7 +224,17 @@
   .btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; background: var(--raised); color: var(--text); }
   .btn.sm svg { width: 13px; height: 13px; flex: none; }
   .btn.warn-outline { background: transparent; border-color: #5a2629; color: #ff8f91; }
-  .btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  #lbSync { flex: none; margin-left: auto; }
+  .lb-foot > span { min-width: 0; overflow-wrap: anywhere; color: var(--muted); }
+  .lb-join, .lb-head { flex-wrap: wrap; gap: 8px; }
+  .lb-join { margin: 0; justify-content: flex-start; }
+  .lb-stat .v { display: flex; flex-wrap: wrap; align-items: baseline; overflow-wrap: anywhere; }
+  #lbAccount { margin: 12px 0; }
+  .rc .master { margin-left: 0; }
+  .card .name, .member .who, .card .btn, .confirm { overflow-wrap: anywhere; }
+  .seg, .seg label, .harness, .sources, #sharingModes { min-width: 0; max-width: 100%; }
+  .seg input, .toggle input { width: 100%; height: 100%; }
+  .toast { width: max-content; max-width: calc(100vw - 24px); overflow-wrap: anywhere; }
   /* Navigation is a link, not a button. */
   .ext .i { width: 12px; height: 12px; vertical-align: -1px; margin-left: 2px; transition: transform 160ms var(--ease-out); }
   .ext { color: #8c95ff; font-weight: 520; font-size: 12.5px; text-decoration: underline; text-decoration-color: #8c95ff55; text-underline-offset: 3px; transition: color 150ms ease, text-decoration-color 150ms ease; }
@@ -216,7 +253,6 @@
     .link.red:hover { color: #ff8f91; }
     .menu button:hover { background: var(--raised); }
     .seg label:hover span { color: var(--text); }
-    .projects label:hover { color: var(--text); border-color: var(--line-2); }
     .btn:hover { background: var(--raised); }
     .btn.sm:hover { background: var(--line-2); }
     .ext:hover { color: #b3b9ff; text-decoration-color: currentColor; }
@@ -239,26 +275,49 @@
   .toast.err { border-color: #6b2a2d; color: #ffb1b2; }
   .toast.err .i { color: var(--danger); }
 
-  @media (max-width: 820px) {
+  @media (max-width: 950px) {
     .app { padding: 0 12px 12px; }
-    .app { justify-content: flex-start; }
-    .grid { flex: 1; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 10px; align-items: stretch; }
-    .col { overflow: visible; flex-direction: row; gap: 10px; }
-    .col > * { flex: 1; min-width: 0; }
-    .member, .checks { display: none; }
-    .row { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 6px 0; }
-    .bar h1 { display: none; }
+    .grid { grid-template-columns: minmax(280px, 34%) minmax(0, 1fr); gap: 12px; }
+    .row { grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 8px 0; }
+    .row.top > .rl { padding-top: 0; }
   }
-  @media (max-width: 560px) {
-    .col { flex-direction: column; }
-    .lb-stats, .lb-foot { display: none; }
-    .lb-rank { margin: 4px 0 0; }
-    .lb-rank .big { font-size: 22px; }
+  @media (max-width: 760px), (max-height: 520px) {
+    html, body { height: auto; overflow: visible; }
+    .app { height: auto; display: block; }
+    .grid { grid-template-columns: minmax(0, 1fr); }
+    .grid > *, .col, .form { overflow: visible; max-height: none; }
+    .col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    .form { padding-inline: 14px; }
+    .bar { flex-wrap: wrap; min-height: 54px; height: auto; padding-block: 10px; }
+    .btn.sm, .confirm .btn { min-height: 36px; height: auto; }
+    .seg span { white-space: normal; text-align: center; padding: 8px 6px; }
+    .seg label { flex: 1 1 auto; }
+    .seg { width: 100%; }
+    .src { min-height: 40px; }
+    .toggle input { top: -9px; height: 38px; }
+    input[type="text"], input[type="url"] { height: 40px; font-size: 16px; }
+  }
+  @media (max-width: 620px) {
+    .col { grid-template-columns: minmax(0, 1fr); }
+    .bar h1 { display: none; }
+    .bar { gap: 6px; }
+    .bar .master { font-size: 12px; gap: 6px; }
+    .lb-rank { flex-wrap: wrap; }
+    .seg:has(label:nth-child(4)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #timerFromField { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pair { grid-template-columns: minmax(0, 1fr); }
+    .foot { gap: 8px; }
+    .project-summary { gap: 8px; }
+  }
+  @media (max-width: 380px) {
+    .bar img { display: none; }
+    .form { padding-inline: 10px; }
+    .lb-stat { padding-inline: 5px; }
+    .seg span { font-size: 12px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .press:active, .projects label:active { transform: none; }
-    .menu, .menu.open, .toast, .toast.show, .confirm, #timerFromField, #iconTextField { transform: none; }
-    .pill.live .dot::after { animation: none; }
+    .press:active { transform: none; }
+    .menu, .menu.open, .toast, .toast.show, .confirm, #timerFromField, #iconTextField { transform: none; }    .pill.live .dot::after { animation: none; }
     .spinning .i { animation-duration: 1.6s; }
     .toggle input:active + span::after { transform: none; }
     .toggle input:checked:active + span::after { transform: translateX(14px); }
@@ -355,7 +414,16 @@
       </div>
 
       <div class="group">
-        <p class="kicker"><span data-icon="shield"></span>Privacy</p>
+        <p class="kicker" id="harness-presence"><span data-icon="shield"></span>Privacy</p>
+        <div class="row">
+          <div class="rl">Harness presence</div>
+          <div class="rc"><label class="master"><span class="toggle"><input type="checkbox" id="harnessPresence" /><span></span></span> Prefer recent Claude Code and Codex projects on Discord</label>
+          <p class="note">New calls in your added projects can show their names for five minutes, even without an editor.</p></div>
+        </div>
+        <div class="row">
+          <div class="rl">My projects</div>
+          <div class="project-summary"><span id="pickedSummary">Loading…</span><button class="btn sm" type="button" id="manageProjects" aria-haspopup="dialog" disabled>Choose projects</button></div>
+        </div>
         <div class="row">
           <div class="rl">No active project</div>
           <div class="rc">
@@ -366,13 +434,62 @@
           </div>
         </div>
         <div class="row">
-          <div class="rl">Never show</div>
-          <div class="rc"><div class="projects" id="projects"></div></div>
+          <div class="rl">Hidden projects</div>
+          <div class="project-summary"><span id="hiddenSummary">None hidden</span><button class="btn sm" type="button" id="manageHidden" aria-haspopup="dialog" disabled>Manage hidden</button></div>
+        </div>
+      </div>
+
+      <div class="group" data-usage>
+        <p class="kicker"><span data-icon="chart"></span>Usage</p>
+        <div class="row">
+          <div class="rl">Track</div>
+          <div class="rc"><div class="sources grow" id="sources" role="group" aria-label="Sources tracked on this computer"></div></div>
+        </div>
+        <div class="row top">
+          <div class="rl">Totals</div>
+          <div class="rc">
+            <div class="seg" role="radiogroup" aria-label="Period">
+              <label><input type="radio" name="period" value="today" checked /><span>Today</span></label>
+              <label><input type="radio" name="period" value="week" /><span>This week</span></label>
+              <label><input type="radio" name="period" value="month" /><span>This month</span></label>
+              <label><input type="radio" name="period" value="all" /><span>All time</span></label>
+            </div>
+            <div class="totals" id="totals" aria-live="polite"></div>
+            <div class="note" style="flex-basis:100%">Recorded calls only, including cached input. Days are UTC and weeks start Monday.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="group" data-usage>
+        <p class="kicker"><span data-icon="upload"></span>Leaderboard sharing</p>
+        <div class="row">
+          <div class="rl">Share</div>
+          <div class="rc"><div id="sharingModes"></div></div>
+        </div>
+        <div class="row" id="sharedRow">
+          <div class="rl">Sources</div>
+          <div class="rc"><div class="sources grow" id="sharedSources" role="group" aria-label="Sources shared with the leaderboard"></div></div>
+        </div>
+        <div class="confirm share" id="shareConfirm" hidden>
+          <span id="shareConfirmText"></span>
+          <button class="btn primary press" id="shareYes" type="button">Share</button>
+          <button class="btn sm press" id="shareNo" type="button">Cancel</button>
+        </div>
+        <div class="error" id="usageMsg" role="alert" hidden></div>
+        <p class="note disclosure">Uploads daily totals per model only, never prompts, files or project names. Turning sharing off stops future uploads; totals already uploaded stay until you leave the leaderboard, which deletes them. Share from one computer: another computer's uploads replace these, they don't add up.</p>
+        <div id="lbAccount" hidden>
+          <button class="btn sm warn-outline press" id="lbLeave" type="button" aria-controls="lbDelete"><span data-icon="leave"></span>Leave leaderboard</button>
+          <div class="confirm" id="lbDelete" hidden>
+            <span>Leaving deletes your leaderboard account and all uploaded totals. Your local logs stay on this device.</span>
+            <span id="lbLeaveError" role="alert" hidden></span>
+            <button class="btn sm press" id="lbLeaveNo" type="button">Cancel</button>
+            <button class="btn danger press" id="lbLeaveYes" type="button">Delete account</button>
+          </div>
         </div>
       </div>
 
       <div class="foot">
-        <span>Runs locally. Only daily totals upload, after you join.</span>
+        <span>Runs locally. Usage uploads only when you turn on sharing.</span>
         <a class="ext" href="https://github.com/wkkny/swarmly" target="_blank" rel="noopener noreferrer">Source on GitHub<span data-icon="external"></span></a>
         <button class="btn sm warn-outline press" id="reset" type="button" style="margin-left:auto"><span data-icon="reset"></span>Reset to defaults</button>
       </div>
@@ -385,9 +502,261 @@
   </div>
 </div>
 
+<dialog id="projectDialog" aria-labelledby="pickerTitle" aria-describedby="pickerHint">
+  <fieldset id="pickerFields">
+    <h2 id="pickerTitle"></h2>
+    <p id="pickerHint"></p>
+    <input id="pickerSearch" type="text" placeholder="Search projects…" aria-label="Search projects" autocomplete="off" autofocus />
+    <div id="pickerList"></div>
+    <p class="error" id="pickerError" role="alert" hidden>Couldn't save changes. Please try again.</p>
+    <footer><span id="pickerCount" role="status"></span><button type="button" class="btn" id="pickerCancel">Cancel</button><button type="button" class="btn primary" id="pickerSave">Save</button></footer>
+  </fieldset>
+</dialog>
 <div class="menu" id="menu" role="menu" aria-label="Insert a value"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script id="web-logic">
+// Pure helpers for usage, sharing and leaderboard copy. No DOM access, so test/web.test.mjs
+// can run this block on its own with mocked fetch.
+var SW = (() => {
+  const SOURCES = [{ id: "claude", label: "Claude Code" }, { id: "codex", label: "Codex" }];
+  const MODES = { off: "Off", legacy: "Editor sessions only", all: "All usage" };
+  const STATE_TEXT = {
+    disabled: "Not tracked",
+    missing: "No logs found",
+    empty: "No usage recorded yet",
+    ready: "Tracking",
+    error: "Couldn't read every log",
+  };
+  // Settings the presence form autosaves. Usage and sharing never travel with them.
+  const PRESENCE_KEYS = ["enabled", "verb", "name", "memberList", "details", "state", "noProject", "harnessPresence", "hiddenProjects", "showIcon", "iconText", "showTimer", "timerFrom", "buttonLabel", "buttonUrl"];
+  const WINDOW_DAYS = 800; // inclusive UTC upload window, mirrors the leaderboard server
+  const DAY = 86400_000;
+
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const labelOf = (id) => SOURCES.find((s) => s.id === id)?.label ?? id;
+  const list = (ids) => {
+    const names = ids.map(labelOf);
+    return names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] ?? "";
+  };
+  const ordered = (ids) => [...new Set(ids)].sort((a, b) => order(a) - order(b));
+  const order = (id) => { const i = SOURCES.findIndex((s) => s.id === id); return i < 0 ? 99 : i; };
+  const day = (t) => new Date(t).toISOString().slice(0, 10);
+  const total = (r) => r.input + r.cacheWrite + r.cacheRead + r.output;
+
+  // Body for PUT /api/settings from the presence form: changed keys only, or every presence key on reset.
+  function presenceBody(form, saved, reset) {
+    const body = {};
+    for (const k of PRESENCE_KEYS) {
+      if (!form || !(k in form)) continue;
+      if (reset || !same(form[k], saved?.[k])) body[k] = form[k];
+    }
+    return body;
+  }
+
+  // Only presence inputs autosave. Anything inside [data-usage] saves through its own confirmed flow.
+  const autosaves = (el) => !!el?.matches?.("input") && !el.closest?.("[data-usage]");
+
+  function periods(now) {
+    const d = new Date(now);
+    const monday = (d.getUTCDay() + 6) % 7;
+    return {
+      today: day(now),
+      week: day(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - monday)),
+      month: day(now).slice(0, 8) + "01",
+    };
+  }
+
+  // Totals per period, split by harness and model, derived only from report rows.
+  function summarize(report, now = Date.now()) {
+    const p = periods(now);
+    const sources = (report?.sources ?? []).map((s) => {
+      const skipped = s.skipped || 0;
+      const partial = s.state === "error" || skipped > 0;
+      const extra = skipped ? ` · ${skipped} malformed record${skipped === 1 ? "" : "s"} skipped` : "";
+      return { id: s.id, label: s.label || labelOf(s.id), state: s.state, skipped, partial, text: (STATE_TEXT[s.state] ?? s.state) + extra };
+    });
+    const starts = { today: p.today, week: p.week, month: p.month, all: "" };
+    const out = {};
+    for (const k of Object.keys(starts)) out[k] = { total: 0, calls: 0, harnesses: {} };
+    for (const r of report?.rows ?? []) {
+      const t = total(r);
+      for (const [k, start] of Object.entries(starts)) {
+        if (k !== "all" && (r.day < start || r.day > p.today)) continue;
+        const b = out[k];
+        b.total += t;
+        b.calls += r.calls;
+        const h = (b.harnesses[r.provider] ??= { id: r.provider, label: labelOf(r.provider), total: 0, calls: 0, models: {} });
+        h.total += t;
+        h.calls += r.calls;
+        h.models[r.model] = (h.models[r.model] ?? 0) + t;
+      }
+    }
+    // Every tracked source gets a line, so a measured zero shows as 0 and missing logs say so.
+    const tracked = sources.filter((s) => s.state !== "disabled");
+    for (const b of Object.values(out)) {
+      for (const s of tracked) b.harnesses[s.id] ??= { id: s.id, label: s.label, total: 0, calls: 0, models: {} };
+      b.harnesses = Object.values(b.harnesses)
+        .sort((a, c) => order(a.id) - order(c.id))
+        .map((h) => {
+          const src = sources.find((s) => s.id === h.id);
+          return { ...h, state: src?.state ?? "ready", partial: !!src?.partial, models: Object.entries(h.models).sort((a, c) => c[1] - a[1]) };
+        });
+    }
+    return {
+      sources,
+      periods: out,
+      bounds: p,
+      partial: sources.some((s) => s.partial),
+      tracking: tracked.length > 0,
+      found: tracked.some((s) => s.state !== "missing"),
+    };
+  }
+
+  // settings.usage from /api/status, or null when the daemon predates it. Unknown sharing fails closed.
+  function readUsage(status) {
+    const u = status?.settings?.usage;
+    if (!u || !Array.isArray(u.enabled) || !Array.isArray(u.shared)) return null;
+    const sharing = Object.hasOwn(MODES, u.sharing) ? u.sharing : "off";
+    return { enabled: ordered(u.enabled), sharing, shared: sharing === "off" ? [] : ordered(u.shared) };
+  }
+
+  function validate(u) {
+    const known = (ids) => ids.every((id) => SOURCES.some((s) => s.id === id));
+    if (!Array.isArray(u?.enabled) || !Array.isArray(u?.shared) || !Object.hasOwn(MODES, u.sharing)) return "Invalid usage settings.";
+    if (new Set(u.enabled).size !== u.enabled.length || new Set(u.shared).size !== u.shared.length) return "Sources must be unique.";
+    if (!known(u.enabled) || !known(u.shared)) return "Unknown source.";
+    if (!u.shared.every((id) => u.enabled.includes(id))) return "Only tracked sources can be shared.";
+    if (u.sharing === "off" && u.shared.length) return "Sharing is off, so no source can be shared.";
+    if (u.sharing !== "off" && !u.shared.length) return "Choose at least one source to share.";
+    return "";
+  }
+
+  const since = (now) => day(now - WINDOW_DAYS * DAY);
+  const confirmText = (ids, now) =>
+    `Share all recorded ${list(ids)} usage since ${since(now)} (UTC), including terminal sessions? ` +
+    `Each upload replaces your leaderboard totals for the same days and models, so historical scores can change.`;
+
+  // Apply one control change. Returns {usage} to save, {confirm} when it widens sharing, {error} when refused.
+  function change(cur, action, now = Date.now()) {
+    const u = { enabled: [...cur.enabled], sharing: cur.sharing, shared: [...cur.shared] };
+    const offIfEmpty = () => { if (!u.shared.length) u.sharing = "off"; };
+    let widened = [];
+    if (action.type === "enable") {
+      if (action.on) u.enabled = ordered([...u.enabled, action.id]);
+      else {
+        u.enabled = u.enabled.filter((id) => id !== action.id);
+        u.shared = u.shared.filter((id) => id !== action.id);
+        offIfEmpty();
+      }
+    } else if (action.type === "share") {
+      if (!action.on) {
+        u.shared = u.shared.filter((id) => id !== action.id);
+        offIfEmpty();
+      }
+      else if (!u.enabled.includes(action.id)) return { error: `Track ${labelOf(action.id)} before sharing it.` };
+      else if (u.sharing === "legacy") return { error: `Editor-only sharing can't add sources. Choose All usage to share ${labelOf(action.id)}.` };
+      else if (!u.shared.includes(action.id)) {
+        u.sharing = "all";
+        u.shared = ordered([...u.shared, action.id]);
+        widened = [action.id];
+      }
+    } else if (action.type === "sharing") {
+      if (action.mode === "off") { u.sharing = "off"; u.shared = []; }
+      else if (action.mode === "legacy") {
+        if (cur.sharing !== "legacy") return { error: "Editor-only sharing can't be turned back on. Choose Off or All usage." };
+      } else if (action.mode === "all") {
+        if (cur.sharing !== "all") {
+          u.shared = cur.sharing === "legacy" ? u.shared : [...u.enabled];
+          if (!u.shared.length) return { error: "Track at least one source before sharing." };
+          u.sharing = "all";
+          widened = u.shared;
+        }
+      } else return { error: "Unknown sharing choice." };
+    } else return { error: "Unknown change." };
+    if (same(u, cur)) return { unchanged: true, usage: cur };
+    const error = validate(u);
+    if (error) return { error };
+    return widened.length ? { usage: u, confirm: confirmText(widened, now) } : { usage: u };
+  }
+
+  function fmtTokens(n) {
+    return n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
+  }
+
+  function ago(t, now = Date.now()) {
+    const m = Math.round((now - t) / 60000);
+    return m < 1 ? "just now" : m < 60 ? `${m}m ago` : new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+
+  // Leaderboard copy and sync state. With sharing off nothing uploads, so there is nothing to sync or fail.
+  function leaderboardView(status, now = Date.now()) {
+    const lb = status?.leaderboard ?? {};
+    const usage = readUsage(status);
+    const sharing = usage?.sharing ?? null;
+    if (!lb.joined) {
+      return {
+        joined: false,
+        intro: "Compete on tokens used with Claude Code and Codex. Your Discord name and rank are public." +
+          (sharing === "off" ? " Joining uploads nothing until you turn on sharing." : ""),
+      };
+    }
+    if (sharing === "off") {
+      return { joined: true, sharing, canSync: false, syncText: "Sharing off · nothing uploads", syncError: "" };
+    }
+    const shared = sharing ? ` · ${list(usage.shared)}` : "";
+    return {
+      joined: true,
+      sharing,
+      canSync: true,
+      syncError: lb.error || "",
+      syncText: lb.error ? "Sync failed" : lb.lastUpload ? `Synced ${ago(lb.lastUpload, now)}${shared}` : "Not synced yet",
+    };
+  }
+
+  const errorOf = async (res) => {
+    try { return (await res.json()).error || `HTTP ${res.status}`; } catch { return `HTTP ${res.status}`; }
+  };
+
+  // Manual sync. Never calls the daemon while sharing is off.
+  async function syncNow(fetchFn, status) {
+    if (readUsage(status)?.sharing === "off") return { skipped: true, status, error: "" };
+    let res;
+    try { res = await fetchFn("/api/leaderboard/sync", { method: "POST" }); } catch { return { status: null, error: "Swarmly isn't running." }; }
+    if (!res.ok) return { status: null, error: await errorOf(res) };
+    const next = await res.json();
+    return { status: next, error: next?.leaderboard?.error || "" };
+  }
+
+  // Saves a complete usage object, then refetches status. Throws with the server's message on refusal.
+  async function saveUsage(fetchFn, usage) {
+    const error = validate(usage);
+    if (error) throw new Error(error);
+    const res = await fetchFn("/api/settings", {
+      method: "PUT",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ usage: { enabled: usage.enabled, sharing: usage.sharing, shared: usage.shared } }),
+    });
+    if (!res.ok) throw new Error(await errorOf(res));
+    const st = await fetchFn("/api/status");
+    if (!st.ok) throw new Error(await errorOf(st));
+    return st.json();
+  }
+
+  // GET /api/usage. {report} on success, {unavailable} for a daemon without it, {error} otherwise.
+  async function loadUsage(fetchFn) {
+    let res;
+    try { res = await fetchFn("/api/usage"); } catch { return { error: "Swarmly isn't running." }; }
+    if (res.status === 404) return { unavailable: true };
+    if (!res.ok) return { error: await errorOf(res) };
+    const report = await res.json();
+    if (!Array.isArray(report?.rows) || !Array.isArray(report?.sources)) return { error: "Unexpected usage report." };
+    return { report };
+  }
+
+  return { SOURCES, MODES, WINDOW_DAYS, presenceBody, autosaves, periods, summarize, readUsage, validate, change, fmtTokens, ago, leaderboardView, syncNow, saveUsage, loadUsage, since, labelOf };
+})();
+</script>
 <script>
 const $ = (id) => document.getElementById(id);
 const VERB = { 0: "Playing", 2: "Listening to", 3: "Watching", 5: "Competing in" };
@@ -419,6 +788,8 @@ const ICONS = {
   reset: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5"/>',
   copy: '<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  chart: '<path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/>',
+  upload: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
   code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
   alert: '<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
@@ -508,8 +879,8 @@ function readForm() {
     memberList: radio("memberList"),
     details: $("details").value,
     state: $("state").value,
+    harnessPresence: $("harnessPresence").checked,
     noProject: radio("noProject"),
-    hiddenProjects: [...document.querySelectorAll("#projects input:checked")].map((i) => i.value),
     showIcon: $("showIcon").checked,
     iconText: $("iconText").value,
     showTimer: $("showTimer").checked,
@@ -519,8 +890,9 @@ function readForm() {
   };
 }
 
-function fillForm(s, projects) {
+function fillForm(s) {
   $("enabled").checked = s.enabled;
+  $("harnessPresence").checked = !!s.harnessPresence;
   for (const k of ["name", "details", "state", "iconText", "buttonLabel", "buttonUrl"]) $(k).value = s[k];
   $("showIcon").checked = s.showIcon;
   $("showTimer").checked = s.showTimer;
@@ -528,10 +900,6 @@ function fillForm(s, projects) {
     const input = document.querySelector(`input[name="${k}"][value="${s[k]}"]`);
     if (input) input.checked = true;
   }
-  const all = [...new Set([...projects, ...s.hiddenProjects])];
-  $("projects").innerHTML = all.length
-    ? all.map((p) => `<label><input type="checkbox" value="${esc(p)}" ${s.hiddenProjects.includes(p) ? "checked" : ""}/>${esc(p)}</label>`).join("")
-    : `<span class="note">Projects appear once you open them in an editor.</span>`;
   savedForm = readForm();
   syncForm();
 }
@@ -624,30 +992,27 @@ function renderChecks() {
   $("checks").innerHTML = rows.join("");
 }
 
-function fmtTokens(n) {
-  return n >= 1e9 ? `${(n / 1e9).toFixed(2)}B` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
-}
-
-function ago(t) {
-  const m = Math.round((Date.now() - t) / 60000);
-  return m < 1 ? "just now" : m < 60 ? `${m}m ago` : new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
+const fmtTokens = SW.fmtTokens;
+const apiFetch = (...args) => fetch(...args);
 
 let lbKey = "";
-let leaving = false;
 let lbNote = "";
+let lbSyncing = false;
 function renderLeaderboard(force) {
   const lb = data.leaderboard;
+  const view = SW.leaderboardView(data);
   // Only rebuild when something changed, so buttons don't flicker under the cursor.
-  const key = JSON.stringify([lb.joined, lb.linking, lb.me, lb.error, lb.lastUpload, leaving, lbNote, Math.floor(Date.now() / 60000)]);
+  const key = JSON.stringify([lb.joined, lb.linking, lb.me, view, lbNote, lbSyncing]);
   if (key === lbKey && !force) return;
   lbKey = key;
   const body = $("lbBody");
+  $("lbAccount").hidden = !lb.joined;
+  if (!lb.joined) cancelLeave();
   const head = (title) => `<div class="lb-head"><p class="kicker">${icon("trophy")}${title}</p><a class="ext" href="${esc(lb.url)}" target="_blank" rel="noreferrer">Open leaderboard${icon("external")}</a></div>`;
   if (!lb.joined) {
     body.innerHTML = `${head("Leaderboard")}
-      <p>Compete on AI tokens used in your editors. Your Discord name and rank are public.</p>
-      <div class="lb-foot" style="display:flex;margin:0">
+      <p>${esc(view.intro)}</p>
+      <div class="lb-foot lb-join">
         <button class="btn primary press" id="lbJoin" type="button">${icon("discord")}${lb.linking ? "Retry sign-in" : "Join with Discord"}</button>
         <button class="btn sm press" type="button" id="lbCopy">${icon("copy")}<span>Copy sign-in link</span></button>
       </div>
@@ -658,7 +1023,7 @@ function renderLeaderboard(force) {
   }
   const r = lb.me?.ranks ?? {};
   const stat = (label, x) => `<div class="lb-stat"><div class="k">${label}</div><div class="v">${x ? `#${x.rank}<small>${fmtTokens(x.total)}</small>` : "–"}</div></div>`;
-  const synced = lb.error ? `<span style="color:#ff8f91">Sync failed</span>` : lb.lastUpload ? `Synced ${ago(lb.lastUpload)}` : "Syncing…";
+  const synced = view.syncError ? `<span style="color:#ff8f91">${esc(view.syncText)}</span>` : esc(view.syncText);
   body.innerHTML = `${head("Leaderboard")}
     <div class="lb-rank">
       <span class="big">${r.week ? `#${r.week.rank}` : "–"}</span>
@@ -666,51 +1031,56 @@ function renderLeaderboard(force) {
     </div>
     <div class="lb-stats">${stat("Today", r.today)}${stat("30 days", r.month)}${stat("All time", r.all)}</div>
     <div class="lb-foot">
-      <span title="${esc(lb.error ?? "")}">${synced}</span>
-      <div class="btns">
-        <button class="btn sm press" id="lbSync" type="button">${icon("refresh")}<span>Sync</span></button>
-        <button class="btn sm warn-outline press" id="lbLeave" type="button">${icon("leave")}Leave</button>
-      </div>
-    </div>
-    <div class="confirm" ${leaving ? "" : "hidden"}>
-      <span id="lbLeaveMsg">Delete your account and all uploaded totals?</span>
-      <button class="btn danger press" id="lbLeaveYes" type="button">${icon("trash")}Delete</button>
-      <button class="btn sm press" id="lbLeaveNo" type="button">Cancel</button>
+      <span title="${esc(view.syncError)}">${synced}</span>
+      ${view.canSync ? `<button class="btn sm press${lbSyncing ? " spinning" : ""}" id="lbSync" type="button" ${lbSyncing ? "disabled" : ""}>${icon("refresh")}<span>${lbSyncing ? "Syncing" : "Sync now"}</span></button>` : ""}
     </div>`;
-  $("lbSync").addEventListener("click", async (e) => {
-    const btn = e.currentTarget;
-    btn.disabled = true;
-    btn.classList.add("spinning");
-    btn.querySelector("span").textContent = "Syncing";
+  $("lbSync")?.addEventListener("click", async () => {
+    if (lbSyncing) return;
+    lbSyncing = true;
+    renderLeaderboard(true);
     const started = Date.now();
-    try {
-      data = await (await fetch("/api/leaderboard/sync", { method: "POST" })).json();
-    } catch {}
+    const result = await SW.syncNow(apiFetch, data);
     // Keep the spinner up long enough to read as "it worked", not a flicker.
     await new Promise((res) => setTimeout(res, Math.max(0, 500 - (Date.now() - started))));
+    lbSyncing = false;
+    if (result.status) data = result.status;
     render(false, true);
-    toast("Synced with the leaderboard");
-  });
-  $("lbLeave").addEventListener("click", () => { leaving = !leaving; renderLeaderboard(true); });
-  $("lbLeaveNo").addEventListener("click", () => { leaving = false; renderLeaderboard(true); });
-  $("lbLeaveYes").addEventListener("click", async (e) => {
-    e.target.disabled = true;
-    e.target.textContent = "Deleting…";
-    try {
-      const res = await fetch("/api/leaderboard/leave", { method: "POST" });
-      const result = await res.json();
-      if (!res.ok) throw new Error(result.error);
-      data = result;
-      leaving = false;
-      render(false, true);
-      toast("Left the leaderboard and deleted your data");
-    } catch (error) {
-      e.target.disabled = false;
-      e.target.textContent = "Retry";
-      $("lbLeaveMsg").textContent = `Couldn't confirm deletion: ${error.message}`;
-    }
+    if (result.error) toast(`Sync failed: ${result.error}`, true);
+    else if (result.skipped) toast("Sharing is off, so nothing uploaded");
+    else toast("Synced with the leaderboard");
   });
 }
+$("lbLeave").onclick = () => {
+  $("lbDelete").hidden = false;
+  $("lbLeave").hidden = true;
+  $("lbLeaveNo").focus();
+};
+function cancelLeave() {
+  $("lbDelete").hidden = true;
+  $("lbLeave").hidden = false;
+  $("lbLeaveError").hidden = true;
+}
+$("lbLeaveNo").onclick = () => { cancelLeave(); $("lbLeave").focus(); };
+$("lbLeaveYes").onclick = async () => {
+  const button = $("lbLeaveYes");
+  button.disabled = $("lbLeaveNo").disabled = true;
+  button.textContent = "Deleting…";
+  try {
+    const res = await fetch("/api/leaderboard/leave", { method: "POST" });
+    const result = await res.json();
+    if (!res.ok) throw new Error(result.error);
+    data = result;
+    cancelLeave();
+    render(false, true);
+    toast("Left the leaderboard and deleted your data");
+  } catch (error) {
+    $("lbLeaveError").hidden = false;
+    $("lbLeaveError").textContent = `Couldn't confirm deletion: ${error.message}`;
+  } finally {
+    button.disabled = $("lbLeaveNo").disabled = false;
+    button.textContent = "Delete account";
+  }
+};
 
 async function joinLeaderboard(event) {
   const copy = event.currentTarget.id === "lbCopy";
@@ -756,11 +1126,13 @@ function toast(text, error) {
 }
 
 function render(fillInputs, forceLb) {
-  if (fillInputs) fillForm(data.settings, data.projects);
+  if (fillInputs) fillForm(data.settings);
   renderHeader();
   renderCard();
   renderChecks();
   renderLeaderboard(forceLb);
+  renderPicker();
+  renderUsageControls();
 }
 
 let offline = false;
@@ -796,9 +1168,8 @@ function save(reset) {
 
 async function persist(form, reset) {
   // Other tabs can change settings while this form stays open.
-  const body = reset ? form : Object.fromEntries(Object.entries(form).filter(
-    ([key, value]) => JSON.stringify(value) !== JSON.stringify(savedForm[key])
-  ));
+  // Usage and sharing never ride along with autosave or reset.
+  const body = SW.presenceBody(form, savedForm, reset);
   if (!Object.keys(body).length) {
     dirty = false;
     return;
@@ -816,18 +1187,234 @@ async function persist(form, reset) {
   }
 }
 
-document.querySelector(".app").addEventListener("input", (e) => { if (e.target.matches("input")) queueSave(); });
+document.querySelector(".app").addEventListener("input", (e) => { if (SW.autosaves(e.target)) queueSave(); });
 $("reset").addEventListener("click", () => ($("resetConfirm").hidden = !$("resetConfirm").hidden));
 $("resetNo").addEventListener("click", () => ($("resetConfirm").hidden = true));
 $("resetYes").addEventListener("click", async () => {
   await save({ ...data.defaults });
-  fillForm(data.settings, data.projects);
+  fillForm(data.settings);
   $("resetConfirm").hidden = true;
 });
 
+// ---------- usage and sharing ----------
+let usageReport = null; // {report} | {unavailable} | {error} | null while loading
+let usagePending = null; // a change that widens sharing, waiting for confirmation
+let usageBusy = false;
+let usageMsg = "";
+let usageKey = "";
+let period = "today";
+
+const dialog = $("projectDialog");
+let picker;
+function renderPicker() {
+  if (!data) return;
+  $("manageHidden").disabled = false;
+  const count = (usageReport?.report?.selectedIds ?? data.settings.projectIds ?? []).length;
+  const hidden = data.settings.hiddenProjects ?? [];
+  $("pickedSummary").textContent = count ? `${count} selected` : "No projects selected";
+  $("hiddenSummary").textContent = hidden.length ? `${hidden.length} hidden · ${hidden.join(", ")}` : "None hidden";
+  $("manageProjects").disabled = !usageReport?.report?.candidates;
+}
+
+function openPicker(hide) {
+  const field = hide ? "hiddenProjects" : "projectIds";
+  const picked = usageReport?.report?.selectedIds ?? data.settings.projectIds ?? [];
+  const selected = new Set(hide ? data.settings.hiddenProjects : picked);
+  const candidates = usageReport?.report?.candidates ?? [];
+  const names = new Set([...selected, ...(data.projects ?? []), ...candidates.filter(r => picked.includes(r.projectId)).map(r => r.project)]);
+  const rows = hide ? [...names].map(name => ({id:name, name})) :
+    candidates.map(r => ({id:r.projectId, name:r.project, suggested:r.suggested, date:r.unavailable ? "Unavailable" : new Date(r.at).toLocaleDateString()}));
+  if (!hide) {
+    const counts = new Map();
+    for (const r of rows) counts.set(r.name, (counts.get(r.name) ?? 0) + 1);
+    for (const r of rows) if (counts.get(r.name) > 1 && r.date !== "Unavailable") r.date += " · " + r.id.slice(0, 6);
+    const available = new Set(rows.map(r => r.id));
+    for (const id of selected) if (!available.has(id)) rows.push({id, name:"Unavailable project", date:id.slice(0, 6)});
+  }
+  picker = {field, selected, rows, hide, busy:false};
+  $("pickerTitle").textContent = hide ? "Hide projects on Discord" : "My projects";
+  $("pickerHint").textContent = hide ? "Checked names stay off Discord. Local usage totals are unchanged." : "Check folders to include in project totals and harness presence.";
+  $("pickerSearch").value = "";
+  $("pickerError").hidden = true;
+  drawChoices();
+  dialog.showModal();
+}
+
+function drawChoices() {
+  const { hide, selected, rows } = picker;
+  const query = $("pickerSearch").value.trim().toLowerCase();
+  const matches = rows.filter(r => r.name.toLowerCase().includes(query));
+  const group = (title, list) => !list.length ? "" : `<section><p class="kicker">${title} · ${list.length}</p>${list.map(r =>
+    `<label><input type="checkbox" value="${esc(r.id)}" ${selected.has(r.id) ? "checked" : ""}><span>${esc(r.name)}</span>${r.date ? `<small>${esc(r.date)}</small>` : ""}</label>`).join("")}</section>`;
+  const rest = matches.filter(r => !selected.has(r.id));
+  $("pickerList").innerHTML = group(hide ? "Hidden" : "Selected", matches.filter(r => selected.has(r.id))) +
+    (hide ? group("Available", rest) : group("Suggested projects", rest.filter(r => r.suggested)) + group("Other folders", rest.filter(r => !r.suggested))) ||
+    `<p class="note">${query ? "No matching projects." : "No projects found yet."}</p>`;
+  $("pickerList").scrollTop = 0;
+  updateCount();
+}
+function updateCount() {
+  $("pickerCount").textContent = picker.selected.size + (picker.hide ? " hidden" : " selected");
+}
+$("manageProjects").onclick = () => openPicker(false);
+$("manageHidden").onclick = () => openPicker(true);
+$("pickerSearch").oninput = drawChoices;
+$("pickerList").onchange = ({target}) => {
+  if (target.checked) picker.selected.add(target.value);
+  else picker.selected.delete(target.value);
+  updateCount();
+};
+dialog.oncancel = e => { if (picker.busy) e.preventDefault(); };
+$("pickerCancel").onclick = () => dialog.close();
+$("pickerSave").onclick = async () => {
+  if (picker.busy) return;
+  picker.busy = true;
+  $("pickerFields").disabled = true;
+  try {
+    const body = { [picker.field]: [...picker.selected] };
+    const pending = saving.then(async () => {
+      const res = await apiFetch("/api/settings", {method:"PUT", headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+      if (!res.ok) throw new Error();
+      data = await res.json();
+    });
+    saving = pending.catch(() => {});
+    await pending;
+    dialog.close();
+    render(false);
+    if (!picker.hide) loadUsageReport();
+  } catch {
+    $("pickerError").hidden = false;
+  } finally {
+    picker.busy = false;
+    $("pickerFields").disabled = false;
+  }
+};
+
+async function loadUsageReport() {
+  if (offline) return;
+  usageReport = await SW.loadUsage(apiFetch);
+  renderTotals();
+  renderPicker();
+  renderUsageControls(true);
+}
+
+function renderTotals() {
+  const el = $("totals");
+  if (!usageReport) return (el.innerHTML = `<div class="note">Scanning usage…</div>`);
+  if (usageReport.unavailable) return (el.innerHTML = `<div class="note">Usage totals need a newer swarmly-discord. Update it, then restart.</div>`);
+  if (usageReport.error) return (el.innerHTML = `<div class="error">Couldn't load usage: ${esc(usageReport.error)}</div>`);
+  const sum = SW.summarize(usageReport.report);
+  if (!sum.tracking) return (el.innerHTML = `<div class="note">Tracking is off for every source.</div>`);
+  if (!sum.found) return (el.innerHTML = `<div class="note">No Claude Code or Codex logs found on this computer yet.</div>`);
+  const b = sum.periods[period];
+  const totals = new Map();
+  for (const r of usageReport.report.projects ?? []) {
+    if (period !== "all" && (r.day < sum.bounds[period] || r.day > sum.bounds.today)) continue;
+    totals.set(r.project, (totals.get(r.project) ?? 0) + r.tokens);
+  }
+  const tag = (t) => `<span class="tag">${t}</span>`;
+  el.innerHTML = `
+    <div class="tot-head"><span class="big">${b.total.toLocaleString("en-US")}</span><span class="note">tokens · ${b.calls.toLocaleString("en-US")} calls${sum.partial ? tag("Partial") : ""}</span></div>
+    ${b.harnesses.map((h) => `
+      <div class="harness">
+        <div class="tline h"><span>${esc(h.label)}${h.partial ? tag("Partial") : ""}</span><span class="v">${h.state === "missing" ? "No logs" : fmtTokens(h.total)}</span></div>
+        ${h.models.map(([m, t]) => `<div class="tline m"><span title="${esc(m)}">${esc(m)}</span><span class="v">${fmtTokens(t)}</span></div>`).join("")}
+      </div>`).join("")}
+    ${[...totals.keys()].some(Boolean) ? `<div class="harness"><div class="tline h">By project</div>
+      ${[...totals].sort((a,b) => b[1] - a[1]).map(([name,n]) => `<div class="tline m"><span>${esc(name ?? "(unattributed)")}</span><span class="v">${fmtTokens(n)}</span></div>`).join("")}</div>` : ""}`;
+}
+
+function renderUsageControls(force) {
+  if (!data) return;
+  const usage = SW.readUsage(data);
+  const sources = usageReport?.report ? SW.summarize(usageReport.report).sources : [];
+  if (!data.leaderboard?.joined) usagePending = null;
+  const key = JSON.stringify([usage, sources, usagePending, usageBusy, usageMsg, data.leaderboard?.joined]);
+  if (key === usageKey && !force) return;
+  usageKey = key;
+  const dis = usageBusy || usagePending || !usage ? "disabled" : "";
+  const sourceRow = (s, attr, checked, label, extra) => `
+    <label class="src${extra?.partial ? " partial" : ""}">
+      <span class="toggle"><input type="checkbox" ${attr}="${s.id}" ${checked ? "checked" : ""} ${dis} aria-label="${esc(label)}" /><span></span></span>
+      <b>${esc(s.label)}</b>${extra ? `<span class="note">${esc(extra.text)}</span>` : ""}
+    </label>`;
+  $("sources").innerHTML = SW.SOURCES.map((s) => {
+    const on = usage ? usage.enabled.includes(s.id) : true;
+    const st = sources.find((x) => x.id === s.id);
+    return sourceRow(s, "data-enable", on, `Track ${s.label} usage`, st ?? (on ? null : { text: "Not tracked" }));
+  }).join("");
+
+  if (!usage || !data.leaderboard?.joined) {
+    $("sharingModes").textContent = usage ? "Join the leaderboard to choose which sources to share." : "Restart swarmly-discord to manage sharing.";
+    $("sharedRow").hidden = true;
+  } else {
+    const modes = Object.entries(SW.MODES).filter(([m]) => m !== "legacy" || usage.sharing === "legacy");
+    $("sharingModes").innerHTML = `<div class="seg" role="radiogroup" aria-label="Share with the leaderboard">${modes.map(([m, label]) =>
+      `<label><input type="radio" name="sharing" value="${m}" ${usage.sharing === m ? "checked" : ""} ${dis} /><span>${label}</span></label>`).join("")}</div>
+      ${usage.sharing === "legacy" ? `<div class="note" style="margin-top:6px">Only sessions started from T3 Code or the VS Code extension. Once you switch away you can't come back to this.</div>` : ""}
+      `;
+    $("sharedRow").hidden = false;
+    $("sharedSources").innerHTML = SW.SOURCES.filter((s) => usage.enabled.includes(s.id) || usage.shared.includes(s.id))
+      .map((s) => sourceRow(s, "data-share", usage.shared.includes(s.id), `Share ${s.label} usage`)).join("") ||
+      `<span class="note">Track a source to share it.</span>`;
+  }
+  $("shareConfirm").hidden = !usagePending;
+  $("shareConfirmText").textContent = usagePending?.confirm ?? "";
+  $("shareYes").disabled = usageBusy;
+  $("usageMsg").hidden = !usageMsg;
+  $("usageMsg").textContent = usageMsg;
+}
+
+async function submitUsage(usage) {
+  if (usageBusy) return;
+  usageBusy = true;
+  usageMsg = "";
+  renderUsageControls(true);
+  // Queue behind any presence save so the two never interleave. The chain itself never rejects.
+  let error = null;
+  saving = saving.then(async () => {
+    try { data = await SW.saveUsage(apiFetch, usage); } catch (e) { error = e; }
+  });
+  await saving;
+  usagePending = null;
+  usageBusy = false;
+  if (error) {
+    usageMsg = `Couldn't save: ${error.message}. Your previous choice is still active.`;
+    await load(false);
+  } else toast("Usage settings saved");
+  render(false, true);
+  renderUsageControls(true);
+  loadUsageReport();
+}
+
+document.querySelectorAll("[data-usage]").forEach((group) => group.addEventListener("change", (e) => {
+  const t = e.target;
+  if (t.name === "period") {
+    period = t.value;
+    return renderTotals();
+  }
+  const usage = SW.readUsage(data);
+  const action = t.dataset.enable ? { type: "enable", id: t.dataset.enable, on: t.checked }
+    : t.dataset.share ? { type: "share", id: t.dataset.share, on: t.checked }
+    : t.name === "sharing" ? { type: "sharing", mode: t.value } : null;
+  if (!usage || !action || usageBusy || usagePending) return renderUsageControls(true);
+  const result = SW.change(usage, action);
+  usageMsg = result.error ?? "";
+  if (result.confirm) usagePending = result;
+  // Controls always show the saved state until the server accepts a change.
+  renderUsageControls(true);
+  if (result.usage && !result.confirm && !result.unchanged) submitUsage(result.usage);
+}));
+$("shareYes").addEventListener("click", () => usagePending && submitUsage(usagePending.usage));
+$("shareNo").addEventListener("click", () => {
+  usagePending = null;
+  renderUsageControls(true);
+});
+
 setInterval(() => document.querySelectorAll("[data-start]").forEach((el) => (el.textContent = elapsed(+el.dataset.start))), 1000);
+setInterval(loadUsageReport, 30_000);
 setInterval(() => load(false), 3000);
-load(true);
+load(true).then(loadUsageReport);
 </script>
 </body>
 </html>
