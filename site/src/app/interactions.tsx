@@ -1,7 +1,7 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LuCheck, LuCopy } from "react-icons/lu";
 import { PERIODS, type Period } from "@/lib/periods";
 
@@ -65,11 +65,50 @@ function TabLabel({ label }: { label: string }) {
   return <span data-pending={pending || undefined}>{label}</span>;
 }
 
+/**
+ * Period tabs with one pill that slides to whichever tab the pointer (or keyboard focus) is on,
+ * and back to the selected tab when it leaves. Before it has measured, the selected tab draws its
+ * own background, so the first paint and no-JS both look right.
+ */
 export function Tabs({ period }: { period: Period }) {
+  const nav = useRef<HTMLElement>(null);
+  const [target, setTarget] = useState<Period | null>(null);
+  const [pill, setPill] = useState<{ x: number; w: number } | null>(null);
+  const shown = target ?? period;
+
+  const measure = useCallback(() => {
+    const el = nav.current?.querySelector<HTMLElement>(`[data-period="${shown}"]`);
+    if (el) setPill({ x: el.offsetLeft, w: el.offsetWidth });
+  }, [shown]);
+
+  useLayoutEffect(measure, [measure]);
+  useEffect(() => {
+    if (!nav.current) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(nav.current);
+    return () => observer.disconnect();
+  }, [measure]);
+
+  const follow = (e: { target: EventTarget }) => {
+    const p = (e.target as HTMLElement).closest<HTMLElement>("[data-period]")?.dataset.period as Period | undefined;
+    if (p) setTarget(p);
+  };
+
   return (
-    <nav className="tabs" aria-label="Period">
+    <nav
+      ref={nav}
+      className="tabs"
+      aria-label="Period"
+      data-ready={pill ? "" : undefined}
+      onPointerOver={follow}
+      onPointerDown={follow}
+      onFocus={follow}
+      onPointerLeave={() => setTarget(null)}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setTarget(null); }}
+    >
+      {pill && <span className="tab-pill" aria-hidden="true" style={{ transform: `translateX(${pill.x}px)`, width: pill.w }} />}
       {(Object.keys(PERIODS) as Period[]).map((p) => (
-        <Link key={p} href={`/?period=${p}`} scroll={false} replace aria-current={p === period ? "page" : undefined}>
+        <Link key={p} data-period={p} href={`/?period=${p}`} scroll={false} replace aria-current={p === period ? "page" : undefined}>
           <TabLabel label={PERIODS[p].label} />
         </Link>
       ))}

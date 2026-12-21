@@ -40,10 +40,12 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: 26px; line-height: 1.1; font-weight: 660; letter-spacing: -.04em; }
 .rankings h1 { font-size: clamp(32px, 3.4vw, 48px); margin-bottom: 20px; letter-spacing: -.06em; }
 .flight { width: 100%; margin-bottom: 12px; color: #574026; mask-image: radial-gradient(ellipse at 60% 50%, black 32%, transparent 75%); }
-.tabs { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 16px; border-radius: 11px; background: var(--panel); }
-.tabs a { padding: 6px 14px; border-radius: 8px; color: var(--muted); font-weight: 550; font-size: 14px; transition: color .15s, background-color .15s; }
-.tabs a:hover { color: var(--text); background: #ffffff08; }
-.tabs a[aria-current] { color: var(--text); background: #2a2a31; }
+.tabs { position: relative; display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 16px; border-radius: 11px; background: var(--panel); }
+.tabs a { position: relative; z-index: 1; padding: 6px 14px; border-radius: 8px; color: var(--muted); font-weight: 550; font-size: 14px; transition: color .15s; }
+.tabs a:hover, .tabs a[aria-current] { color: var(--text); }
+.tabs:not([data-ready]) a[aria-current] { background: #2a2a31; }
+/* Slides under the hovered tab and settles back on the selected one. */
+.tab-pill { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 8px; background: #2a2a31; transition: transform .22s cubic-bezier(.2, .8, .2, 1), width .22s cubic-bezier(.2, .8, .2, 1); will-change: transform; }
 .tabs [data-pending] { color: var(--gold); animation: pending 1s ease-in-out infinite alternate; }
 @keyframes pending { to { opacity: .45; } }
 .board { background: var(--panel); border-radius: 16px; overflow: hidden; }
