@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // swarmly-discord: show your coding activity on your Discord profile and join the token leaderboard.
-//   npx swarmly-discord          set up (install the background service and open settings)
+//   npx swarmly-discord          interactive menu
 //   npx swarmly-discord start    run in the foreground
 //   npx swarmly-discord stop     remove the background service (keeps your settings)
 //   npx swarmly-discord status   show what's running
-//   npx swarmly-discord usage    print your editor token totals
+//   npx swarmly-discord usage    print your local Claude Code and Codex token totals
 
 import { registerCommand, unregisterCommand } from "../src/command.mjs";
 import { installedEditors } from "../src/editors.mjs";
@@ -25,7 +25,7 @@ const launchAgent = (label) => path.join(os.homedir(), "Library", "LaunchAgents"
 const SETTINGS_URL = `http://localhost:${PORT}`;
 const isBun = typeof Bun !== "undefined";
 
-const c = (n) => (s) => (process.stdout.isTTY ? `\x1b[${n}m${s}\x1b[0m` : s);
+const c = (n) => (s) => (process.stdout.isTTY && !("NO_COLOR" in process.env) ? `\x1b[${n}m${s}\x1b[0m` : s);
 const bold = c(1), dim = c(2), green = c(32), yellow = c(33), red = c(31);
 const ok = (s) => console.log(`${green("✓")} ${s}`);
 const warn = (s) => console.log(`${yellow("!")} ${s}`);
@@ -38,12 +38,13 @@ const HELP = `${bold("swarmly-discord")} ${dim(`v${PKG.version}`)}
 Show what you're coding in T3 Code, Zed, or VS Code and its forks on your Discord profile,
 and join the token leaderboard.
 
-  ${bold("swarmly-discord")}          Set up: start in the background at login, open settings
+  ${bold("swarmly-discord")}          Interactive menu (defaults to setup without a terminal)
+  ${bold("swarmly-discord setup")}    Set up: start in the background at login, open settings
   ${bold("swarmly-discord start")}    Run in the foreground (Ctrl+C to stop)
   ${bold("swarmly-discord stop")}     Stop and remove the background service (keeps settings)
   ${bold("swarmly-discord uninstall")} Stop and remove the service and local CLI link
   ${bold("swarmly-discord status")}   Show what's running
-  ${bold("swarmly-discord usage")}    Print your editor token totals
+  ${bold("swarmly-discord usage")}    Print local Claude Code and Codex token totals (no editor or account needed)
   ${bold("swarmly-discord open")}     Open the settings page
 
 Works with npx, bunx, pnpm dlx and yarn dlx. Data lives in ${DATA_DIR}`;
@@ -313,11 +314,12 @@ async function setup() {
   console.log(`${bold("Swarmly")} ${dim(`v${PKG.version}`)}\n`);
   await checkRuntime();
   ok(`${isBun ? `Bun ${Bun.version}` : `Node.js ${process.versions.node}`}`);
+  ok("Local usage tracking needs no editor, Discord or account");
   const editors = [...(t3Installed() ? ["T3 Code"] : []), ...installedEditors().map((e) => e.name)];
-  if (editors.length) ok(`Found ${editors.join(", ")}`);
-  else warn("No supported editor found. Open T3 Code, Zed, or VS Code and its forks once; the status appears while one is running.");
-  if (await discordRunning()) ok("Discord desktop app is running");
-  else warn("Discord desktop app isn't running. Start it; the status appears once it's open (the browser version can't show it).");
+  if (editors.length) ok(`Optional Discord presence: found ${editors.join(", ")}`);
+  else console.log(dim("  Optional Discord presence: appears while T3 Code, Zed, or VS Code and its forks is open."));
+  if (await discordRunning()) ok("Optional Discord presence: Discord desktop app is running");
+  else console.log(dim("  Optional Discord presence: start the Discord desktop app to show it (the browser version can't)."));
 
   if (DATA_DIR === LEGACY_DIR) {
     // The old service still writes to the old folder, so stop it before moving the data.
@@ -338,7 +340,9 @@ async function setup() {
   const status = await settingsUp(15000);
   if (!status) fail(`It didn't start. See the log: ${LOG_FILE}`);
   ok(`Running. Settings: ${bold(SETTINGS_URL)}`);
-  console.log(`\n  Next: on the settings page, click ${bold("Join leaderboard")} to compete on tokens.\n`);
+  console.log(`\n  Usage:        ${bold("swarmly-discord usage")} prints your local totals`);
+  console.log(`  Optional:     Discord presence is configured on the settings page`);
+  console.log(`  Optional:     ${bold("Join leaderboard")} on the settings page. Nothing is shared until you choose and confirm.\n`);
   if (!process.argv.includes("--no-open")) openUrl(SETTINGS_URL);
 }
 
@@ -363,7 +367,36 @@ async function status() {
 
 async function main() {
   const args = process.argv.slice(2);
-  const cmd = args.find((a) => !a.startsWith("--") || ["--help", "--version"].includes(a)) ?? "setup";
+  let cmd = args.find((a) => !a.startsWith("--") || ["--help", "--version"].includes(a)) ?? "setup";
+  const interactive = process.stdin.isTTY && process.stdout.isTTY && process.env.TERM !== "dumb";
+  if ((!args.length && interactive) || cmd === "menu") {
+    if (!interactive) fail("The menu needs an interactive terminal. See --help for direct commands.");
+    const { actions, choose, showUsage, sourcesScreen } = await import("../src/menu.mjs");
+    let live, installed, items;
+    // Usage and source controls return to the menu; every other choice runs and exits.
+    for (;;) {
+      live = await settingsUp();
+      installed = services[process.platform]?.installed();
+      console.log(`\n  ${bold("Swarmly")}  ${dim("v" + PKG.version)}`);
+      console.log(`  ${live ? green("Running") : yellow("Offline")} · Login service ${installed ? "installed" : "not installed"}`);
+      if (live) console.log(`  Discord ${live.discord?.connected ? "connected" : "disconnected"} · Editor ${live.app?.running ? live.app.name : "idle"}`);
+      console.log();
+      items = actions(!!live, installed);
+      cmd = await choose(items);
+      if (cmd === "usage") {
+        await checkRuntime();
+        console.log(`\n${await showUsage()}`);
+      } else if (cmd === "sources") await sourcesScreen({ base: SETTINGS_URL, choose });
+      else break;
+    }
+    if (cmd === "stop" || cmd === "uninstall") {
+      const action = items.find(([id]) => id === cmd);
+      console.log(`  ${action[1]}?\n`);
+      cmd = await choose([["quit", "Cancel", "Leave everything unchanged"], action]);
+    }
+    if (cmd === "quit") return;
+    if (cmd === "open") console.log(SETTINGS_URL);
+  }
   if (cmd === "-h" || cmd === "--help" || cmd === "help") return console.log(HELP);
   if (cmd === "-v" || cmd === "--version") return console.log(PKG.version);
   if (cmd === "setup" || cmd === "install") return setup();
@@ -381,8 +414,8 @@ async function main() {
   if (cmd === "open") return openUrl(SETTINGS_URL);
   if (cmd === "usage") {
     await checkRuntime();
-    process.argv[1] = fileURLToPath(new URL("../src/usage.mjs", import.meta.url));
-    return import("../src/usage.mjs");
+    const { showUsage } = await import("../src/menu.mjs");
+    return console.log(await showUsage());
   }
   console.log(HELP);
   process.exit(1);

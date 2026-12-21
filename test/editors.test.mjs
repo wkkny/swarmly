@@ -88,7 +88,7 @@ test("reads Zed's workspace list in both storage formats", (t) => {
   assert.equal(list[0].at, Date.parse("2026-01-03T09:00:00Z"));
 });
 
-test("counts Claude and Codex usage from the VS Code extensions, not other apps", (t) => {
+test("local totals include terminal calls while legacy sync preserves editor scope", (t) => {
   const dir = tmp(t);
   const ts = new Date().toISOString();
   fs.mkdirSync(path.join(dir, "projects", "p"), { recursive: true });
@@ -102,9 +102,12 @@ test("counts Claude and Codex usage from the VS Code extensions, not other apps"
   fs.writeFileSync(path.join(dir, "sessions", "vs.jsonl"), codex("codex_vscode", "x"));
   fs.writeFileSync(path.join(dir, "sessions", "tui.jsonl"), codex("codex-tui", "y"));
   const out = execFileSync(process.execPath, ["--input-type=module", "-e",
-    `const { scanUsage } = await import(${JSON.stringify(pathToFileURL(path.resolve("src/usage.mjs")).href)}); console.log(JSON.stringify(await scanUsage()));`],
+    `const { scanUsage } = await import(${JSON.stringify(pathToFileURL(path.resolve("src/usage.mjs")).href)}); console.log(JSON.stringify([await scanUsage(), await scanUsage({scope:"legacy"})]));`],
     { env: { ...process.env, CLAUDE_CONFIG_DIR: dir, CODEX_HOME: dir }, encoding: "utf8" });
-  const rows = JSON.parse(out);
+  const [all, rows] = JSON.parse(out);
+  assert.deepEqual(all.map(({ provider, calls, input }) => [provider, calls, input]), [
+    ["claude", 3, 300], ["codex", 2, 2000],
+  ]);
   const by = Object.fromEntries(rows.map((r) => [r.provider, r]));
   assert.equal(by.claude.calls, 2);
   assert.equal(by.claude.input, 200);
