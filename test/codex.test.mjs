@@ -28,8 +28,8 @@ async function fixture(t, events) {
 }
 
 test("Codex resolves the configured session root at scan time", () => {
-  assert.equal(adapter.root({}, "/test/home"), "/test/home/.codex/sessions");
-  assert.equal(adapter.root({ CODEX_HOME: "/test/custom" }, "/test/home"), "/test/custom/sessions");
+  assert.equal(adapter.root({}, "/test/home"), path.resolve("/test/home/.codex/sessions"));
+  assert.equal(adapter.root({ CODEX_HOME: "/test/custom" }, "/test/home"), path.resolve("/test/custom/sessions"));
 });
 
 test("Codex parses every origin and marks historical eligibility", async (t) => {
